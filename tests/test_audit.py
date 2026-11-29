@@ -13,7 +13,9 @@ from aws_lab_audit.cli import _read
 REGION = "ap-southeast-2"
 PROJECT = "test-project"
 FILTERS = [{"Name": "tag:Project", "Values": [PROJECT]}]
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+NAT_FILTER = [*FILTERS, {"Name": "state", "Values": ["pending", "available", "deleting"]}]
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "examples"
 
 
 def tags(project=PROJECT):
@@ -73,8 +75,21 @@ class ScanTest(unittest.TestCase):
             ]},
             {"Filters": FILTERS},
         )
+        self.ec2.add_response(
+            "describe_nat_gateways",
+            {"NatGateways": [
+                {"NatGatewayId": "nat-a", "State": "available", "Tags": tags(),
+                 "ConnectivityType": "public"},
+                {"NatGatewayId": "nat-b", "State": "pending", "Tags": tags()},
+                {"NatGatewayId": "nat-c", "State": "available",
+                 "Tags": [*tags(), {"Key": "Keep", "Value": "TRUE"}]},
+                {"NatGatewayId": "nat-d", "State": "available", "Tags": tags("other")},
+            ]},
+            {"Filter": NAT_FILTER},
+        )
 
         snapshot = scan(self.session, REGION, PROJECT)
+        self.assertEqual(snapshot["schema_version"], 2)
         self.assertEqual(snapshot["scope"]["account_id"], "000000000000")
         self.assertEqual(
             {row["id"]: row["status"] for row in snapshot["scans"]["ebs"]["resources"]},
@@ -83,6 +98,10 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(
             {row["id"]: row["status"] for row in snapshot["scans"]["eip"]["resources"]},
             {"eipalloc-a": "in_use", "eipalloc-b": "review"},
+        )
+        self.assertEqual(
+            {row["id"]: row["status"] for row in snapshot["scans"]["nat"]["resources"]},
+            {"nat-a": "review", "nat-b": "unknown", "nat-c": "retained"},
         )
 
     def test_does_not_publish_partial_scan_as_complete(self):
@@ -97,6 +116,10 @@ class ScanTest(unittest.TestCase):
             expected_params={"Filters": FILTERS, "NextToken": "next-page"},
         )
         self.ec2.add_response("describe_addresses", {"Addresses": []}, {"Filters": FILTERS})
+        self.ec2.add_client_error(
+            "describe_nat_gateways", service_error_code="UnauthorizedOperation",
+            expected_params={"Filter": NAT_FILTER},
+        )
 
         snapshot = scan(self.session, REGION, PROJECT)
         self.assertEqual(
@@ -104,6 +127,7 @@ class ScanTest(unittest.TestCase):
             {"status": "unknown", "error": "UnauthorizedOperation", "resources": []},
         )
         self.assertEqual(snapshot["scans"]["eip"]["status"], "ok")
+        self.assertEqual(snapshot["scans"]["nat"]["status"], "unknown")
 
 
 class CompareTest(unittest.TestCase):
@@ -116,6 +140,23 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in result["ebs"]["no_longer_visible"]], ["vol-demo-unused"])
         self.assertEqual([r["id"] for r in result["ebs"]["unchanged"]], ["vol-demo-retained"])
         self.assertEqual(len(result["eip"]["no_longer_visible"]), 1)
+        self.assertEqual([r["id"] for r in result["nat"]["no_longer_visible"]], ["nat-demo-unused"])
+
+    def test_version_1_reports_still_compare(self):
+        before = _read(ROOT / "docs" / "evidence" / "before.json")
+        after = _read(ROOT / "docs" / "evidence" / "after.json")
+        self.assertEqual(set(compare(before, after)), {"ebs", "eip"})
+
+    def test_mixed_versions_are_rejected(self):
+        old = _read(ROOT / "docs" / "evidence" / "after.json")
+        old["scope"] = deepcopy(self.before["scope"])
+        with self.assertRaisesRegex(ValueError, "형식이 다른"):
+            compare(old, self.after)
+
+    def test_version_2_requires_nat_scan(self):
+        del self.after["scans"]["nat"]
+        with self.assertRaisesRegex(ValueError, "점검 결과가 모두 필요"):
+            compare(self.before, self.after)
 
     def test_unknown_source_does_not_report_removed_resources(self):
         self.after["scans"]["eip"] = {

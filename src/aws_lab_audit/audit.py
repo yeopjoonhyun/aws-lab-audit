@@ -5,14 +5,18 @@ from datetime import datetime, timezone
 from botocore.exceptions import BotoCoreError, ClientError
 
 
-RESOURCE_LABELS = {"ebs": "EBS 볼륨", "eip": "Elastic IP"}
+RESOURCE_LABELS = {"ebs": "EBS 볼륨", "eip": "Elastic IP", "nat": "NAT 게이트웨이"}
 RESOURCE_STATES = {
     "review": "점검 대상",
     "retained": "유지 예외",
     "in_use": "연결됨",
     "unknown": "상태 확인 필요",
 }
-SNAPSHOT_VERSION = 1
+SNAPSHOT_VERSION = 2
+# Version 1 reports (EBS and EIP only) stay comparable with each other.
+KINDS_BY_VERSION = {1: ("ebs", "eip"), 2: ("ebs", "eip", "nat")}
+# Deleted and failed NAT gateways stay listed for a while but no longer bill.
+NAT_BILLABLE_STATES = ["pending", "available", "deleting"]
 
 
 def _tags(resource):
@@ -26,6 +30,13 @@ def _classify(kind, resource, tags):
         available = state == "available" and not resource.get("Attachments")
         connected = state == "in-use"
         evidence = f"State={state}, Size={resource.get('Size', '?')} GiB"
+    elif kind == "nat":
+        resource_id = resource["NatGatewayId"]
+        state = resource.get("State", "unknown")
+        # A NAT gateway bills hourly whether or not traffic flows through it.
+        available = state == "available"
+        connected = False
+        evidence = f"State={state}, Type={resource.get('ConnectivityType', '?')}"
     else:
         resource_id = resource["AllocationId"]
         connected = any(resource.get(key) for key in (
@@ -75,6 +86,12 @@ def scan(session, region, project):
     def fetch_addresses():
         return ec2.describe_addresses(Filters=filters)["Addresses"]
 
+    def fetch_nat_gateways():
+        # This API names the parameter Filter, unlike DescribeVolumes.
+        nat_filter = [*filters, {"Name": "state", "Values": NAT_BILLABLE_STATES}]
+        for page in ec2.get_paginator("describe_nat_gateways").paginate(Filter=nat_filter):
+            yield from page["NatGateways"]
+
     return {
         "schema_version": SNAPSHOT_VERSION,
         "scanned_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -82,14 +99,16 @@ def scan(session, region, project):
         "scans": {
             "ebs": _scan("ebs", fetch_volumes, project),
             "eip": _scan("eip", fetch_addresses, project),
+            "nat": _scan("nat", fetch_nat_gateways, project),
         },
     }
 
 
 def validate_snapshot(snapshot):
     """Reject incomplete and unsupported files instead of treating them as empty."""
-    if not isinstance(snapshot, dict) or snapshot.get("schema_version") != SNAPSHOT_VERSION:
+    if not isinstance(snapshot, dict) or snapshot.get("schema_version") not in KINDS_BY_VERSION:
         raise ValueError("지원하지 않는 보고서 형식입니다.")
+    kinds = KINDS_BY_VERSION[snapshot["schema_version"]]
     scope = snapshot.get("scope")
     scope_keys = ("account_id", "region", "project")
     if not isinstance(scope, dict) or not all(
@@ -97,8 +116,9 @@ def validate_snapshot(snapshot):
     ):
         raise ValueError("보고서에 계정, 리전, 프로젝트 태그가 필요합니다.")
     scans = snapshot.get("scans")
-    if not isinstance(scans, dict) or scans.keys() != RESOURCE_LABELS.keys():
-        raise ValueError("보고서에 EBS와 Elastic IP 점검 결과가 모두 필요합니다.")
+    if not isinstance(scans, dict) or scans.keys() != set(kinds):
+        names = ", ".join(RESOURCE_LABELS[kind] for kind in kinds)
+        raise ValueError(f"보고서에 {names} 점검 결과가 모두 필요합니다.")
 
     for kind, result in scans.items():
         if not isinstance(result, dict) or result.get("status") not in ("ok", "unknown"):
@@ -125,11 +145,13 @@ def validate_snapshot(snapshot):
 def compare(before, after):
     validate_snapshot(before)
     validate_snapshot(after)
+    if before["schema_version"] != after["schema_version"]:
+        raise ValueError("형식이 다른 보고서는 비교할 수 없습니다. 같은 버전으로 다시 조회하세요.")
     if before["scope"] != after["scope"]:
         raise ValueError("같은 AWS 계정, 리전, Project 태그의 보고서만 비교할 수 있습니다.")
 
     changes = {}
-    for kind in RESOURCE_LABELS:
+    for kind in KINDS_BY_VERSION[before["schema_version"]]:
         old_scan = before["scans"][kind]
         new_scan = after["scans"][kind]
         if old_scan["status"] != "ok" or new_scan["status"] != "ok":
