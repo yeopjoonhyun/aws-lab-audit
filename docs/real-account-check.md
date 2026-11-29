@@ -190,6 +190,63 @@ mkdir -p reports docs/evidence
 | 성공 기준 1–5 | 모두 충족. 증거는 [`docs/evidence/`](evidence/) |
 | 예상과 다르게 나온 점 | 도구 동작은 예상과 같았음. 실행 중 출력을 `sed`로 넘긴 명령은 종료 코드가 `sed` 것으로 바뀌어, 파이프 없이 다시 확인함 |
 
+## NAT 게이트웨이 검증 (보고서 버전 2)
+
+NAT 게이트웨이는 시간당 요금이 EBS나 Elastic IP보다 커서 따로 짧게 검증합니다. Elastic IP와 인터넷 게이트웨이가 필요 없는 private NAT를 기본 VPC 서브넷에 만듭니다. 시간당 요금은 public NAT와 같습니다.
+
+### 성공 기준
+
+| # | 기준 |
+| --- | --- |
+| N1 | 정리 전 `scan` 종료 코드 0, 보고서 버전 2, NAT가 "점검 대상" |
+| N2 | 삭제 요청 직후 `scan`에서 NAT가 `deleting`으로 "상태 확인 필요" |
+| N3 | 삭제 완료 뒤 AWS 직접 조회는 `deleted`를 돌려주지만, `scan`에는 NAT가 없음 |
+| N4 | `compare` 종료 코드 0, NAT는 "더 이상 조회되지 않음" |
+| N5 | NAT용 네트워크 인터페이스와 결제 상태의 NAT가 0개 |
+
+### 절차
+
+```sh
+mkdir -p reports/nat
+SUBNET=$(aws ec2 describe-subnets --filters Name=default-for-az,Values=true \
+  --region $REGION --profile default --query 'sort_by(Subnets,&AvailabilityZone)[0].SubnetId' --output text)
+
+NAT=$(aws ec2 create-nat-gateway --connectivity-type private --subnet-id $SUBNET \
+  --tag-specifications "ResourceType=natgateway,Tags=[$TAG]" \
+  --region $REGION --profile default --query NatGateway.NatGatewayId --output text)
+aws ec2 wait nat-gateway-available --nat-gateway-ids $NAT --region $REGION --profile default
+
+uv run aws-lab-audit scan --region $REGION --project $PROJECT \
+  --profile lab-audit-readonly --output reports/nat/before.json; echo "exit=$?"
+
+aws ec2 delete-nat-gateway --nat-gateway-id $NAT --region $REGION --profile default
+uv run aws-lab-audit scan --region $REGION --project $PROJECT \
+  --profile lab-audit-readonly --output reports/nat/during.json; echo "exit=$?"
+aws ec2 wait nat-gateway-deleted --nat-gateway-ids $NAT --region $REGION --profile default
+
+aws ec2 describe-nat-gateways --nat-gateway-ids $NAT \
+  --region $REGION --profile lab-audit-readonly --query 'NatGateways[].State' --output text
+uv run aws-lab-audit scan --region $REGION --project $PROJECT \
+  --profile lab-audit-readonly --output reports/nat/after.json; echo "exit=$?"
+uv run aws-lab-audit compare reports/nat/before.json reports/nat/after.json \
+  > reports/nat/compare.txt; echo "exit=$?"; cat reports/nat/compare.txt
+
+aws ec2 describe-network-interfaces \
+  --filters Name=description,Values="Interface for NAT Gateway $NAT" \
+  --region $REGION --profile default --query 'length(NetworkInterfaces)' --output text
+```
+
+가린 사본은 6단계와 같은 방식으로 `docs/evidence/nat/`에 만듭니다. 계정 번호, NAT ID, 서브넷 ID를 바꿉니다.
+
+### 실행 기록
+
+| 항목 | 값 |
+| --- | --- |
+| 실행 날짜 | 2026-11-29 |
+| 생성 / 삭제 완료 | 07:45:16 UTC / 07:48:54 UTC (약 4분) |
+| 성공 기준 N1–N5 | 모두 충족. 증거는 [`docs/evidence/nat/`](evidence/nat/) |
+| 예상과 다르게 나온 점 | 없음. 삭제 요청 직후 조회에서 `deleting` 상태를 실제로 확인함 |
+
 ## 중간에 멈췄을 때
 
 남은 리소스가 있는지 확인하고 지웁니다. 이 문서에서 만든 리소스에는 모두 Project 태그가 있습니다.
@@ -199,4 +256,4 @@ uv run aws-lab-audit scan --region $REGION --project $PROJECT \
   --profile lab-audit-readonly --output reports/recovery-$(date +%H%M%S).json
 ```
 
-보고서에 나온 볼륨은 `aws ec2 delete-volume`, Elastic IP는 `aws ec2 release-address`로 삭제합니다.
+보고서에 나온 볼륨은 `aws ec2 delete-volume`, Elastic IP는 `aws ec2 release-address`, NAT 게이트웨이는 `aws ec2 delete-nat-gateway`로 삭제합니다.
