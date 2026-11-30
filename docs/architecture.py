@@ -197,7 +197,7 @@ t(878, 973, "Keep=true 리소스는 남아 있어야 정상", 13, 600, "#b4530b"
 r(80, 1124, 1596, 152, fill="#f3faf9", stroke="#c8e3df", rx=14)
 t(98, 1160, "검증 · 자동 테스트", 21, 700, TEAL)
 checks = [(98, 360, "term", "", "모의 테스트", "botocore Stubber · 10개"),
-          (488, 360, "flag", AWS_ORANGE, "실계정 검증", "11-28 EBS · EIP · 11-29 NAT"),
+          (488, 360, "flag", AWS_ORANGE, "실계정 검증", "EBS · EIP · NAT · 스냅샷 3회"),
           (878, 360, "lock", "", "가린 증거", "docs/evidence · 계정 · ID 가림"),
           (1268, 390, "play", "#24292f", "GitHub Actions", "Python 3.11 · 3.13 · 증거 재현")]
 for x, w, g, c, title, sub in checks:

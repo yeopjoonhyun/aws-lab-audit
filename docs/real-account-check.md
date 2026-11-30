@@ -250,6 +250,79 @@ aws ec2 describe-network-interfaces \
 | 성공 기준 N1–N5 | 모두 충족. 증거는 [`docs/evidence/nat/`](evidence/nat/) |
 | 예상과 다르게 나온 점 | 없음. 삭제 요청 직후 조회에서 `deleting` 상태를 실제로 확인함 |
 
+## EBS 스냅샷 검증 (보고서 버전 3)
+
+AMI가 쓰는 스냅샷이 "연결됨"으로 구분되고, AMI를 해제하면 "점검 대상"으로 바뀌는지 확인합니다. 1 GiB 볼륨은 스냅샷을 만든 직후 지우고, AMI는 부팅용이 아니라 스냅샷 연결을 만들기 위해서만 등록합니다. AMI 등록 자체는 요금이 없습니다.
+
+### 성공 기준
+
+| # | 기준 |
+| --- | --- |
+| S1 | 정리 전 `scan` 종료 코드 0, 보고서 버전 3. AMI가 쓰지 않는 스냅샷은 "점검 대상", AMI가 쓰는 스냅샷은 AMI ID와 함께 "연결됨" |
+| S2 | AMI가 쓰는 스냅샷을 지우려 하면 AWS가 `InvalidSnapshot.InUse`로 거부 |
+| S3 | 쓰지 않는 스냅샷을 지운 뒤 `compare`: 지운 것은 "더 이상 조회되지 않음", AMI가 쓰는 것은 "변경 없음" |
+| S4 | AMI를 등록 해제한 뒤 `compare`: 같은 스냅샷이 "연결됨"에서 "점검 대상"으로 변경 |
+| S5 | 마지막 `scan`에서 네 유형 모두 리소스 없음. 스냅샷, AMI, 볼륨 직접 조회도 0개 |
+
+### 절차
+
+같은 볼륨에서 스냅샷을 연달아 만들면 `SnapshotCreationPerVolumeRateExceeded`로 거부될 수 있습니다. 두 번째 스냅샷은 첫 스냅샷을 복사해 만듭니다. 각 명령이 실패하면 다음 단계로 넘어가지 말고 멈춥니다.
+
+```sh
+mkdir -p reports/snapshot
+VOL=$(aws ec2 create-volume --availability-zone ${REGION}a --size 1 --volume-type gp3 \
+  --tag-specifications "ResourceType=volume,Tags=[$TAG]" \
+  --region $REGION --profile default --query VolumeId --output text)
+aws ec2 wait volume-available --volume-ids $VOL --region $REGION --profile default
+
+SNAP_REVIEW=$(aws ec2 create-snapshot --volume-id $VOL \
+  --tag-specifications "ResourceType=snapshot,Tags=[$TAG]" \
+  --region $REGION --profile default --query SnapshotId --output text)
+aws ec2 wait snapshot-completed --snapshot-ids $SNAP_REVIEW --region $REGION --profile default
+aws ec2 delete-volume --volume-id $VOL --region $REGION --profile default
+
+SNAP_AMI=$(aws ec2 copy-snapshot --source-region $REGION --source-snapshot-id $SNAP_REVIEW \
+  --tag-specifications "ResourceType=snapshot,Tags=[$TAG]" \
+  --region $REGION --profile default --query SnapshotId --output text)
+aws ec2 wait snapshot-completed --snapshot-ids $SNAP_AMI --region $REGION --profile default
+
+AMI=$(aws ec2 register-image --name "aws-lab-audit-verify-$(date -u +%Y%m%d%H%M%S)" \
+  --architecture x86_64 --root-device-name /dev/xvda --virtualization-type hvm \
+  --block-device-mappings "DeviceName=/dev/xvda,Ebs={SnapshotId=$SNAP_AMI,VolumeType=gp3}" \
+  --tag-specifications "ResourceType=image,Tags=[$TAG]" \
+  --region $REGION --profile default --query ImageId --output text)
+aws ec2 wait image-available --image-ids $AMI --region $REGION --profile default
+
+uv run aws-lab-audit scan --region $REGION --project $PROJECT \
+  --profile lab-audit-readonly --output reports/snapshot/before.json; echo "exit=$?"
+
+aws ec2 delete-snapshot --snapshot-id $SNAP_REVIEW --region $REGION --profile default
+aws ec2 delete-snapshot --snapshot-id $SNAP_AMI --region $REGION --profile default  # 거부돼야 함
+uv run aws-lab-audit scan --region $REGION --project $PROJECT \
+  --profile lab-audit-readonly --output reports/snapshot/after.json; echo "exit=$?"
+uv run aws-lab-audit compare reports/snapshot/before.json reports/snapshot/after.json
+
+aws ec2 deregister-image --image-id $AMI --region $REGION --profile default
+uv run aws-lab-audit scan --region $REGION --project $PROJECT \
+  --profile lab-audit-readonly --output reports/snapshot/deregistered.json; echo "exit=$?"
+uv run aws-lab-audit compare reports/snapshot/after.json reports/snapshot/deregistered.json
+
+aws ec2 delete-snapshot --snapshot-id $SNAP_AMI --region $REGION --profile default
+uv run aws-lab-audit scan --region $REGION --project $PROJECT \
+  --profile lab-audit-readonly --output reports/snapshot/final.json; echo "exit=$?"
+```
+
+가린 사본은 6단계와 같은 방식으로 `docs/evidence/snapshot/`에 만듭니다. 계정 번호, 볼륨·스냅샷·AMI ID를 바꿉니다.
+
+### 실행 기록
+
+| 항목 | 값 |
+| --- | --- |
+| 실행 날짜 | 2026-11-30 |
+| 시작 / 마지막 삭제 | 01:40:08 UTC / 01:43:52 UTC (약 4분) |
+| 성공 기준 S1–S5 | 모두 충족. 증거는 [`docs/evidence/snapshot/`](evidence/snapshot/) |
+| 예상과 다르게 나온 점 | 같은 볼륨에서 스냅샷 두 개를 연달아 요청하자 두 번째가 `SnapshotCreationPerVolumeRateExceeded`로 거부됨. 첫 스크립트가 오류에도 멈추지 않아 볼륨까지 지운 뒤였으므로, 남은 스냅샷을 복사해 두 번째 스냅샷을 만들었음. 위 절차는 처음부터 복사를 쓰도록 고침 |
+
 ## 중간에 멈췄을 때
 
 남은 리소스가 있는지 확인하고 지웁니다. 이 문서에서 만든 리소스에는 모두 Project 태그가 있습니다.
@@ -259,4 +332,4 @@ uv run aws-lab-audit scan --region $REGION --project $PROJECT \
   --profile lab-audit-readonly --output reports/recovery-$(date +%H%M%S).json
 ```
 
-보고서에 나온 볼륨은 `aws ec2 delete-volume`, Elastic IP는 `aws ec2 release-address`, NAT 게이트웨이는 `aws ec2 delete-nat-gateway`로 삭제합니다.
+보고서에 나온 볼륨은 `aws ec2 delete-volume`, Elastic IP는 `aws ec2 release-address`, NAT 게이트웨이는 `aws ec2 delete-nat-gateway`로 삭제합니다. 스냅샷이 AMI에 연결돼 있으면 `aws ec2 deregister-image`로 AMI를 먼저 해제한 뒤 `aws ec2 delete-snapshot`으로 삭제합니다.

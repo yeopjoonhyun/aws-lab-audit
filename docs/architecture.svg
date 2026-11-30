@@ -157,7 +157,7 @@
 <rect x="488" y="1184" width="360" height="72" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
 <g transform="translate(504,1203.0)"><rect width="34" height="34" rx="7" fill="#ED7100"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27V8M10 9h13l-3 4.5 3 4.5H10"/></g></g>
 <text x="550" y="1217.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">실계정 검증</text>
-<text x="550" y="1239.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">11-28 EBS · EIP · 11-29 NAT</text>
+<text x="550" y="1239.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">EBS · EIP · NAT · 스냅샷 3회</text>
 <rect x="878" y="1184" width="360" height="72" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
 <g transform="translate(894,1203.0)"><rect width="34" height="34" rx="7" fill="#eef2f8" stroke="#d3dbe8"/><g fill="none" stroke="#4a5b78" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="15" width="14" height="11" rx="2"/><path d="M13 15v-3a4 4 0 0 1 8 0v3"/></g></g>
 <text x="940" y="1217.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">가린 증거</text>

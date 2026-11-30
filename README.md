@@ -15,7 +15,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 모의 AWS 테스트 10개, 실계정 검증 2회, GitHub Actions |
+| 검증 | 모의 AWS 테스트 10개, 실계정 검증 3회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -106,8 +106,9 @@ botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, �
 | --- | --- | --- | --- | --- |
 | 2026-11-28 | 1 GiB 볼륨 2개(1개 `Keep=true`), Elastic IP 1개 | 버전 1 | 삭제한 볼륨과 EIP는 "더 이상 조회되지 않음", Keep 볼륨은 "변경 없음". AWS CLI 직접 조회와 일치 | 약 1분 |
 | 2026-11-29 | private NAT 게이트웨이 1개 | 버전 2 | `available`은 점검 대상, `deleting`은 상태 확인 필요. 삭제 후 AWS가 `deleted`로 돌려줘도 보고서에서는 빠짐 | 약 4분 |
+| 2026-11-30 | 스냅샷 2개, 그중 1개로 등록한 AMI | 버전 3 | AMI가 쓰는 스냅샷은 "연결됨"이고 AWS도 삭제를 `InvalidSnapshot.InUse`로 거부. AMI 해제 뒤 같은 스냅샷이 "점검 대상"으로 변경 | 약 4분 |
 
-두 번 모두 마지막 조회에서 남은 리소스가 없었습니다. 절차와 성공 기준은 [`docs/real-account-check.md`](docs/real-account-check.md)에 있고, 계정 번호와 리소스 ID를 가린 보고서는 [`docs/evidence/`](docs/evidence/)와 [`docs/evidence/nat/`](docs/evidence/nat/)에 있습니다.
+세 번 모두 마지막 조회에서 남은 리소스가 없었습니다. 절차와 성공 기준은 [`docs/real-account-check.md`](docs/real-account-check.md)에 있고, 계정 번호와 리소스 ID를 가린 보고서는 [`docs/evidence/`](docs/evidence/), [`docs/evidence/nat/`](docs/evidence/nat/), [`docs/evidence/snapshot/`](docs/evidence/snapshot/)에 있습니다.
 
 ## 저장소 구조
 
