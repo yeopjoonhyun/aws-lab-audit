@@ -2,7 +2,7 @@
 
 [![test](https://github.com/yeopjoonhyun/aws-lab-audit/actions/workflows/test.yml/badge.svg)](https://github.com/yeopjoonhyun/aws-lab-audit/actions/workflows/test.yml)
 
-AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이가 남았는지 읽기 전용으로 확인하는 Python CLI입니다. Terraform 정리 후 콘솔과 CLI를 오가며 확인하던 작업을 JSON 보고서 두 장으로 재현합니다.
+AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅샷이 남았는지 읽기 전용으로 확인하는 Python CLI입니다. Terraform 정리 후 콘솔과 CLI를 오가며 확인하던 작업을 JSON 보고서 두 장으로 재현합니다.
 
 ![AWS Lab Audit 동작 구조](docs/architecture.png)
 
@@ -10,9 +10,10 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이가 남았�
 
 | 항목 | 내용 |
 | --- | --- |
-| 점검 대상 | EBS 볼륨, Elastic IP, NAT 게이트웨이 |
+| 점검 대상 | EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅샷 |
+| 비용 계산 | 하지 않음. 남은 리소스와 판단 근거만 보여 줌 |
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
-| 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways` |
+| 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
 | 검증 | 모의 AWS 테스트 10개, 실계정 검증 2회, GitHub Actions |
 
@@ -20,15 +21,17 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이가 남았�
 
 리소스마다 상태와 판단 근거를 함께 기록합니다. 연결 상태만으로 삭제 여부를 정할 수는 없어서, 도구는 지우지 않고 판정만 합니다.
 
-| 판정 | EBS 볼륨 | Elastic IP | NAT 게이트웨이 |
-| --- | --- | --- | --- |
-| 점검 대상 | `available`이고 연결 없음 | 연결 정보 없음 | `available` |
-| 연결됨 | `in-use` | 연결 ID, 네트워크 인터페이스, 인스턴스 중 하나 있음 | 해당 없음 |
-| 상태 확인 필요 | 그 밖의 상태 | 해당 없음 | `pending`, `deleting` |
-| 유지 예외 | `Keep=true` 태그 | `Keep=true` 태그 | `Keep=true` 태그 |
-| 보고서에서 제외 | 다른 `Project` 값 | 다른 `Project` 값 | 다른 `Project` 값, `deleted`, `failed` |
+| 판정 | EBS 볼륨 | Elastic IP | NAT 게이트웨이 | EBS 스냅샷 |
+| --- | --- | --- | --- | --- |
+| 점검 대상 | `available`이고 연결 없음 | 연결 정보 없음 | `available` | `completed`이고 내 AMI가 쓰지 않음 |
+| 연결됨 | `in-use` | 연결 ID, 네트워크 인터페이스, 인스턴스 중 하나 있음 | 해당 없음 | 내 AMI가 사용 중 (AMI ID 기록) |
+| 상태 확인 필요 | 그 밖의 상태 | 해당 없음 | `pending`, `deleting` | `pending` 등 그 밖의 상태 |
+| 유지 예외 | `Keep=true` 태그 | `Keep=true` 태그 | `Keep=true` 태그 | `Keep=true` 태그 |
+| 보고서에서 제외 | 다른 `Project` 값 | 다른 `Project` 값 | 다른 `Project` 값, `deleted`, `failed` | 다른 `Project` 값, 다른 계정 소유 |
 
 - NAT 게이트웨이는 트래픽이 없어도 켜져 있는 동안 시간당 요금이 나오므로 `available`이면 점검 대상입니다. 삭제를 마친 `deleted`와 생성에 실패한 `failed`는 AWS가 한동안 계속 돌려주지만 요금이 나오지 않아 제외합니다.
+- AMI가 쓰고 있는 스냅샷은 AMI를 먼저 등록 해제해야 지울 수 있어서 "연결됨"으로 구분합니다. 스냅샷은 내 계정 소유만 조회합니다. 소유자를 지정하지 않으면 리전의 모든 공개 스냅샷까지 함께 돌아옵니다.
+- 내 AMI 목록을 읽지 못하면 스냅샷이 지워도 되는지 판단할 수 없으므로, 스냅샷 유형 전체를 확인 불가로 기록합니다.
 - EC2 태그 필터는 와일드카드를 해석하므로, 조회 뒤 `Project` 태그 값을 다시 정확히 비교합니다.
 - 한 유형의 조회가 실패하면 그 유형만 확인 불가로 기록하고, 전후 비교에서 건너뜁니다.
 - 공인 IP 주소 값과 EBS 데이터 본문은 보고서에 넣지 않습니다.
@@ -44,7 +47,7 @@ uv sync
 uv run aws-lab-audit compare examples/before.json examples/after.json
 ```
 
-연결되지 않은 EBS 볼륨, Elastic IP, 켜져 있던 NAT 게이트웨이가 이후 보고서에서 사라지고, `Keep=true` 볼륨은 그대로 남습니다. 예제의 계정과 리소스 ID는 가상 값입니다.
+연결되지 않은 EBS 볼륨, Elastic IP, 켜져 있던 NAT 게이트웨이, 쓰지 않는 스냅샷이 이후 보고서에서 사라집니다. `Keep=true` 볼륨과 AMI가 쓰는 스냅샷은 그대로 남습니다. 예제의 계정과 리소스 ID는 가상 값입니다.
 
 ### 내 실습 환경에서
 
@@ -71,7 +74,13 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 
 보고서에는 계정, 리전, `Project` 값과 조회 시각이 함께 기록되고, `compare`는 이 범위가 같은 보고서끼리만 비교합니다. 결과는 "새로 조회됨", "이 태그 범위에서 더 이상 조회되지 않음", "변경", "변경 없음"으로 나뉩니다.
 
-보고서 형식은 버전 2입니다. NAT 게이트웨이를 추가하기 전에 만든 버전 1 보고서(EBS, Elastic IP)끼리는 계속 비교할 수 있고, 버전이 다른 보고서끼리는 비교를 거부합니다.
+보고서 형식은 버전 3입니다. 예전 보고서도 같은 버전끼리는 계속 비교할 수 있고, 버전이 다른 보고서끼리는 비교를 거부합니다.
+
+| 버전 | 들어 있는 유형 |
+| --- | --- |
+| 1 | EBS 볼륨, Elastic IP |
+| 2 | 버전 1 + NAT 게이트웨이 |
+| 3 | 버전 2 + EBS 스냅샷 |
 
 | 코드 | 의미 |
 | --- | --- |
@@ -87,7 +96,7 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 uv run python -m unittest discover -s tests -v
 ```
 
-botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, 보관 예외, NAT 상태 분류, 권한 오류, 보고서 버전, 정리 전후 비교를 검사합니다. GitHub Actions가 `main` 푸시와 모든 PR에서 Python 3.11과 3.13으로 이 테스트를 실행하고, 아래 실계정 증거로 비교 결과가 그대로 재현되는지도 확인합니다.
+botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, 보관 예외, NAT 상태 분류, 스냅샷의 AMI 연결, 권한 오류, 보고서 버전, 정리 전후 비교를 검사합니다. GitHub Actions가 `main` 푸시와 모든 PR에서 Python 3.11과 3.13으로 이 테스트를 실행하고, 아래 실계정 증거로 비교 결과가 그대로 재현되는지도 확인합니다.
 
 ### 실계정 검증
 
