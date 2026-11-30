@@ -35,7 +35,7 @@ source_profile = default
 region = ap-southeast-2
 ```
 
-역할에 붙인 인라인 정책입니다. `sts:GetCallerIdentity`는 별도 권한 없이 호출됩니다. Describe 작업은 리소스 단위 제한을 지원하지 않아서 `Resource`가 `*`입니다. `ec2:DescribeNatGateways`는 2026-11-28 실행 뒤 NAT 게이트웨이 점검을 추가하면서 넣었습니다.
+역할에 붙인 인라인 정책입니다. `sts:GetCallerIdentity`는 별도 권한 없이 호출됩니다. Describe 작업은 리소스 단위 제한을 지원하지 않아서 `Resource`가 `*`입니다. `ec2:DescribeNatGateways`는 2026-11-29에 NAT 게이트웨이 점검을, `ec2:DescribeSnapshots`와 `ec2:DescribeImages`는 2026-11-30에 스냅샷 점검을 추가하면서 넣었습니다.
 
 ```json
 {
@@ -43,7 +43,10 @@ region = ap-southeast-2
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": ["ec2:DescribeVolumes", "ec2:DescribeAddresses", "ec2:DescribeNatGateways"],
+      "Action": [
+        "ec2:DescribeVolumes", "ec2:DescribeAddresses", "ec2:DescribeNatGateways",
+        "ec2:DescribeSnapshots", "ec2:DescribeImages"
+      ],
       "Resource": "*"
     }
   ]

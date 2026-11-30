@@ -2,7 +2,7 @@
 <text x="40" y="66" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="36" font-weight="700" fill="#ffffff" text-anchor="start">AWS Lab Audit</text>
 <rect x="40" y="108" width="1640" height="1222" rx="0" fill="#f5f7fb" stroke="#f5f7fb" stroke-width="1"/>
 <text x="88" y="170" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="40" font-weight="800" fill="#1b2a44" text-anchor="start">AWS Lab Audit 동작 구조</text>
-<text x="88" y="208" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="15" font-weight="500" fill="#43506a" text-anchor="start">실습 종료 후 EBS · Elastic IP · NAT 게이트웨이를 읽기 전용으로 조회하고, 정리 전후 보고서를 비교하는 Python CLI</text>
+<text x="88" y="208" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="15" font-weight="500" fill="#43506a" text-anchor="start">실습 종료 후 EBS 볼륨 · Elastic IP · NAT 게이트웨이 · EBS 스냅샷을 읽기 전용으로 조회하고, 정리 전후 보고서를 비교하는 Python CLI</text>
 <rect x="1420" y="150" width="228" height="42" rx="21" fill="#e6edf8" stroke="#b9c8e3" stroke-width="1"/>
 <text x="1534" y="177" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="14" font-weight="600" fill="#2f4a7a" text-anchor="middle">시드니 · ap-southeast-2</text>
 <rect x="88" y="320" width="192" height="150" rx="10" fill="#e9eef6" stroke="#d3dbe8" stroke-width="1"/>
@@ -29,7 +29,7 @@
 <g transform="translate(358,523.0)"><rect width="34" height="34" rx="7" fill="#DD344C"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="17" r="4.5"/><path d="M17.5 17H26v4M22.5 17v3"/></g></g>
 <text x="404" y="528.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">IAM 역할</text>
 <text x="404" y="550.0" font-family="'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">aws-lab-audit-readonly</text>
-<text x="404" y="570.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">Describe 권한 3개만</text>
+<text x="404" y="570.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">Describe 권한 5개만</text>
 <rect x="342" y="634" width="260" height="76" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
 <g transform="translate(358,655.0)"><rect width="34" height="34" rx="7" fill="#DD344C"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z"/><path d="M13.5 17l2.5 2.5 4.5-5"/></g></g>
 <text x="404" y="669.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">AWS STS</text>
@@ -47,29 +47,36 @@
 <rect x="642" y="306" width="420" height="552" rx="12" fill="#eaf5f6" stroke="#c6dfe2" stroke-width="1"/>
 <text x="662" y="340" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="18" font-weight="700" fill="#0f5e66" text-anchor="start">조회 대상 · Project 태그 범위</text>
 <text x="662" y="364" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">tag:Project 필터 뒤 태그 값을 정확히 다시 비교</text>
-<rect x="662" y="392" width="380" height="96" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
-<g transform="translate(678,423.0)"><rect width="34" height="34" rx="7" fill="#7AA116"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="17" cy="11" rx="8" ry="3"/><path d="M9 11v12c0 1.7 3.6 3 8 3s8-1.3 8-3V11"/><path d="M9 17c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g></g>
-<text x="724" y="428.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">EBS 볼륨</text>
-<text x="724" y="450.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">DescribeVolumes · 모든 페이지</text>
-<text x="724" y="470.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">available · 미연결 → 점검 대상</text>
-<rect x="662" y="510" width="380" height="96" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
-<g transform="translate(678,541.0)"><rect width="34" height="34" rx="7" fill="#ED7100"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 27s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="17" cy="15" r="2.6"/></g></g>
-<text x="724" y="546.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">Elastic IP</text>
-<text x="724" y="568.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">DescribeAddresses</text>
-<text x="724" y="588.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">연결 정보 없음 → 점검 대상</text>
-<rect x="662" y="628" width="380" height="96" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
-<g transform="translate(678,659.0)"><rect width="34" height="34" rx="7" fill="#8C4FFF"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13h15l-4-4M25 21H10l4 4"/></g></g>
-<text x="724" y="664.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">NAT 게이트웨이</text>
-<text x="724" y="686.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">DescribeNatGateways · Filter</text>
-<text x="724" y="706.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">deleted · failed 제외 (요금 없음)</text>
-<rect x="662" y="750" width="182" height="34" rx="17" fill="#ffffff" stroke="#c6dfe2" stroke-width="1"/>
-<text x="753" y="772" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="600" fill="#0f5e66" text-anchor="middle">Keep=true → 유지 예외</text>
-<rect x="856" y="750" width="186" height="34" rx="17" fill="#ffffff" stroke="#c6dfe2" stroke-width="1"/>
-<text x="949" y="772" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="600" fill="#0f5e66" text-anchor="middle">조회 실패 → 확인 불가</text>
-<text x="662" y="824" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">공인 IP 값과 EBS 데이터는 보고서에 넣지 않음</text>
-<path d="M602 540 H632 V440 H658" fill="none" stroke="#2f5597" stroke-width="2" marker-end="url(#a-2f5597)"/>
-<path d="M632 540 V676 H658" fill="none" stroke="#2f5597" stroke-width="2" marker-end="url(#a-2f5597)"/>
-<path d="M632 558 H658" fill="none" stroke="#2f5597" stroke-width="2" marker-end="url(#a-2f5597)"/>
+<rect x="662" y="384" width="380" height="82" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
+<g transform="translate(678,408.0)"><rect width="34" height="34" rx="7" fill="#7AA116"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="17" cy="11" rx="8" ry="3"/><path d="M9 11v12c0 1.7 3.6 3 8 3s8-1.3 8-3V11"/><path d="M9 17c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g></g>
+<text x="724" y="413.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">EBS 볼륨</text>
+<text x="724" y="435.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">DescribeVolumes · 모든 페이지</text>
+<text x="724" y="455.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">available · 미연결 → 점검 대상</text>
+<rect x="662" y="476" width="380" height="82" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
+<g transform="translate(678,500.0)"><rect width="34" height="34" rx="7" fill="#ED7100"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 27s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="17" cy="15" r="2.6"/></g></g>
+<text x="724" y="505.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">Elastic IP</text>
+<text x="724" y="527.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">DescribeAddresses</text>
+<text x="724" y="547.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">연결 정보 없음 → 점검 대상</text>
+<rect x="662" y="568" width="380" height="82" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
+<g transform="translate(678,592.0)"><rect width="34" height="34" rx="7" fill="#8C4FFF"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13h15l-4-4M25 21H10l4 4"/></g></g>
+<text x="724" y="597.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">NAT 게이트웨이</text>
+<text x="724" y="619.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">DescribeNatGateways · Filter</text>
+<text x="724" y="639.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">deleted · failed 제외 (요금 없음)</text>
+<rect x="662" y="660" width="380" height="82" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
+<g transform="translate(678,684.0)"><rect width="34" height="34" rx="7" fill="#7AA116"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="11" width="19" height="14" rx="2.5"/><circle cx="17" cy="18" r="3.6"/><path d="M13 11l1.5-2.5h5L21 11"/></g></g>
+<text x="724" y="689.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="17" font-weight="700" fill="#16233b" text-anchor="start">EBS 스냅샷</text>
+<text x="724" y="711.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">DescribeSnapshots · 내 소유만</text>
+<text x="724" y="731.0" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">내 AMI가 사용 → 연결됨</text>
+<rect x="662" y="762" width="182" height="34" rx="17" fill="#ffffff" stroke="#c6dfe2" stroke-width="1"/>
+<text x="753" y="784" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="600" fill="#0f5e66" text-anchor="middle">Keep=true → 유지 예외</text>
+<rect x="856" y="762" width="186" height="34" rx="17" fill="#ffffff" stroke="#c6dfe2" stroke-width="1"/>
+<text x="949" y="784" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="600" fill="#0f5e66" text-anchor="middle">조회 실패 → 확인 불가</text>
+<text x="662" y="832" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">공인 IP 값과 EBS 데이터는 보고서에 넣지 않음</text>
+<path d="M602 540 H632 M632 425 V701" fill="none" stroke="#2f5597" stroke-width="2"/>
+<path d="M632 425 H658" fill="none" stroke="#2f5597" stroke-width="2" marker-end="url(#a-2f5597)"/>
+<path d="M632 517 H658" fill="none" stroke="#2f5597" stroke-width="2" marker-end="url(#a-2f5597)"/>
+<path d="M632 609 H658" fill="none" stroke="#2f5597" stroke-width="2" marker-end="url(#a-2f5597)"/>
+<path d="M632 701 H658" fill="none" stroke="#2f5597" stroke-width="2" marker-end="url(#a-2f5597)"/>
 <rect x="1082" y="306" width="274" height="552" rx="12" fill="#f2eefb" stroke="#d9d0f0" stroke-width="1"/>
 <text x="1102" y="340" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="18" font-weight="700" fill="#4b2a8a" text-anchor="start">판정 결과</text>
 <rect x="1102" y="370" width="234" height="54" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
@@ -83,18 +90,18 @@
 <rect x="1102" y="502" width="234" height="54" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
 <circle cx="1120" cy="529" r="6" fill="#2f6fd1"/>
 <text x="1136" y="525" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="15" font-weight="700" fill="#16233b" text-anchor="start">연결됨</text>
-<text x="1136" y="544" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="12.5" font-weight="500" fill="#43506a" text-anchor="start">사용 중인 EBS · EIP</text>
+<text x="1136" y="544" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="12.5" font-weight="500" fill="#43506a" text-anchor="start">EBS · EIP · AMI 스냅샷</text>
 <rect x="1102" y="568" width="234" height="54" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
 <circle cx="1120" cy="595" r="6" fill="#8a94a6"/>
 <text x="1136" y="591" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="15" font-weight="700" fill="#16233b" text-anchor="start">상태 확인 필요</text>
 <text x="1136" y="610" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="12.5" font-weight="500" fill="#43506a" text-anchor="start">pending · deleting 등</text>
-<text x="1102" y="664" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="14" font-weight="700" fill="#4b2a8a" text-anchor="start">보고서 형식 버전 2</text>
-<text x="1102" y="688" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">버전 1 보고서끼리도 비교 가능</text>
+<text x="1102" y="664" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="14" font-weight="700" fill="#4b2a8a" text-anchor="start">보고서 형식 버전 3</text>
+<text x="1102" y="688" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">버전 1 · 2 보고서끼리도 비교 가능</text>
 <text x="1102" y="710" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">버전이 다르면 비교 거부</text>
 <text x="1102" y="752" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">확인 불가 유형은</text>
 <text x="1102" y="774" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="13" font-weight="500" fill="#43506a" text-anchor="start">전후 비교에서 건너뜀</text>
-<path d="M1042 440 H1072 V676 H1042" fill="none" stroke="#5b6b86" stroke-width="1.8" stroke-dasharray="5 4"/>
-<path d="M1072 558 H1098" fill="none" stroke="#5b6b86" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a-5b6b86)"/>
+<path d="M1072 425 V701 M1042 425 H1072 M1042 517 H1072 M1042 609 H1072 M1042 701 H1072" fill="none" stroke="#5b6b86" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path d="M1072 563 H1098" fill="none" stroke="#5b6b86" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a-5b6b86)"/>
 <text x="1396" y="286" font-family="'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="18" font-weight="700" fill="#16233b" text-anchor="start">로컬 출력</text>
 <rect x="1396" y="330" width="270" height="76" rx="10" fill="#fff" stroke="#d3dbe8" stroke-width="1"/>
 <g transform="translate(1412,351.0)"><rect width="34" height="34" rx="7" fill="#eef2f8" stroke="#d3dbe8"/><g fill="none" stroke="#4a5b78" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7h8l5 5v15H11z"/><path d="M19 7v5h5M14 17h7M14 21h7"/></g></g>
