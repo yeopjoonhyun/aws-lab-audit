@@ -1,20 +1,26 @@
-"""Collect and compare project-scoped snapshots."""
+"""Collect and compare project-scoped reports."""
 
 from datetime import datetime, timezone
 
 from botocore.exceptions import BotoCoreError, ClientError
 
 
-RESOURCE_LABELS = {"ebs": "EBS 볼륨", "eip": "Elastic IP", "nat": "NAT 게이트웨이"}
+RESOURCE_LABELS = {
+    "ebs": "EBS 볼륨", "eip": "Elastic IP", "nat": "NAT 게이트웨이", "snapshot": "EBS 스냅샷",
+}
 RESOURCE_STATES = {
     "review": "점검 대상",
     "retained": "유지 예외",
     "in_use": "연결됨",
     "unknown": "상태 확인 필요",
 }
-SNAPSHOT_VERSION = 2
-# Version 1 reports (EBS and EIP only) stay comparable with each other.
-KINDS_BY_VERSION = {1: ("ebs", "eip"), 2: ("ebs", "eip", "nat")}
+REPORT_VERSION = 3
+# Older reports stay comparable with reports of the same version.
+KINDS_BY_VERSION = {
+    1: ("ebs", "eip"),
+    2: ("ebs", "eip", "nat"),
+    3: ("ebs", "eip", "nat", "snapshot"),
+}
 # Deleted and failed NAT gateways stay listed for a while but no longer bill.
 NAT_BILLABLE_STATES = ["pending", "available", "deleting"]
 
@@ -37,6 +43,15 @@ def _classify(kind, resource, tags):
         available = state == "available"
         connected = False
         evidence = f"State={state}, Type={resource.get('ConnectivityType', '?')}"
+    elif kind == "snapshot":
+        resource_id = resource["SnapshotId"]
+        state = resource.get("State", "unknown")
+        images = resource.get("UsedByImages", [])
+        available = state == "completed" and not images
+        connected = bool(images)
+        evidence = f"State={state}, Size={resource.get('VolumeSize', '?')} GiB"
+        if images:
+            evidence += f", AMI={','.join(images)}"
     else:
         resource_id = resource["AllocationId"]
         connected = any(resource.get(key) for key in (
@@ -92,19 +107,35 @@ def scan(session, region, project):
         for page in ec2.get_paginator("describe_nat_gateways").paginate(Filter=nat_filter):
             yield from page["NatGateways"]
 
+    def fetch_snapshots():
+        # A snapshot backing one of our AMIs cannot be deleted before the AMI is deregistered.
+        used_by = {}
+        for page in ec2.get_paginator("describe_images").paginate(Owners=["self"]):
+            for image in page["Images"]:
+                for mapping in image.get("BlockDeviceMappings", []):
+                    snapshot_id = mapping.get("Ebs", {}).get("SnapshotId")
+                    if snapshot_id:
+                        used_by.setdefault(snapshot_id, []).append(image["ImageId"])
+        # Without OwnerIds the API also returns every public snapshot in the region.
+        pages = ec2.get_paginator("describe_snapshots").paginate(OwnerIds=["self"], Filters=filters)
+        for page in pages:
+            for item in page["Snapshots"]:
+                yield {**item, "UsedByImages": sorted(used_by.get(item["SnapshotId"], []))}
+
     return {
-        "schema_version": SNAPSHOT_VERSION,
+        "schema_version": REPORT_VERSION,
         "scanned_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "scope": {"account_id": account_id, "region": region, "project": project},
         "scans": {
             "ebs": _scan("ebs", fetch_volumes, project),
             "eip": _scan("eip", fetch_addresses, project),
             "nat": _scan("nat", fetch_nat_gateways, project),
+            "snapshot": _scan("snapshot", fetch_snapshots, project),
         },
     }
 
 
-def validate_snapshot(snapshot):
+def validate_report(snapshot):
     """Reject incomplete and unsupported files instead of treating them as empty."""
     if not isinstance(snapshot, dict) or snapshot.get("schema_version") not in KINDS_BY_VERSION:
         raise ValueError("지원하지 않는 보고서 형식입니다.")
@@ -143,8 +174,8 @@ def validate_snapshot(snapshot):
 
 
 def compare(before, after):
-    validate_snapshot(before)
-    validate_snapshot(after)
+    validate_report(before)
+    validate_report(after)
     if before["schema_version"] != after["schema_version"]:
         raise ValueError("형식이 다른 보고서는 비교할 수 없습니다. 같은 버전으로 다시 조회하세요.")
     if before["scope"] != after["scope"]:

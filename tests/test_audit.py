@@ -87,9 +87,32 @@ class ScanTest(unittest.TestCase):
             ]},
             {"Filter": NAT_FILTER},
         )
+        self.ec2.add_response(
+            "describe_images",
+            {"Images": [{
+                "ImageId": "ami-a", "Name": "lab-image",
+                "BlockDeviceMappings": [
+                    {"DeviceName": "/dev/xvda", "Ebs": {"SnapshotId": "snap-b"}},
+                    {"DeviceName": "/dev/sdb", "VirtualName": "ephemeral0"},
+                ],
+            }]},
+            {"Owners": ["self"]},
+        )
+        self.ec2.add_response(
+            "describe_snapshots",
+            {"Snapshots": [
+                {"SnapshotId": "snap-a", "State": "completed", "VolumeSize": 1, "Tags": tags()},
+                {"SnapshotId": "snap-b", "State": "completed", "VolumeSize": 1, "Tags": tags()},
+                {"SnapshotId": "snap-c", "State": "pending", "VolumeSize": 1, "Tags": tags()},
+                {"SnapshotId": "snap-d", "State": "completed", "VolumeSize": 1,
+                 "Tags": [*tags(), {"Key": "Keep", "Value": "true"}]},
+                {"SnapshotId": "snap-e", "State": "completed", "Tags": tags("other")},
+            ]},
+            {"OwnerIds": ["self"], "Filters": FILTERS},
+        )
 
         snapshot = scan(self.session, REGION, PROJECT)
-        self.assertEqual(snapshot["schema_version"], 2)
+        self.assertEqual(snapshot["schema_version"], 3)
         self.assertEqual(snapshot["scope"]["account_id"], "000000000000")
         self.assertEqual(
             {row["id"]: row["status"] for row in snapshot["scans"]["ebs"]["resources"]},
@@ -103,6 +126,12 @@ class ScanTest(unittest.TestCase):
             {row["id"]: row["status"] for row in snapshot["scans"]["nat"]["resources"]},
             {"nat-a": "review", "nat-b": "unknown", "nat-c": "retained"},
         )
+        snapshots = {row["id"]: row for row in snapshot["scans"]["snapshot"]["resources"]}
+        self.assertEqual(
+            {key: row["status"] for key, row in snapshots.items()},
+            {"snap-a": "review", "snap-b": "in_use", "snap-c": "unknown", "snap-d": "retained"},
+        )
+        self.assertIn("AMI=ami-a", snapshots["snap-b"]["evidence"])
 
     def test_does_not_publish_partial_scan_as_complete(self):
         self.ec2.add_response(
@@ -120,6 +149,11 @@ class ScanTest(unittest.TestCase):
             "describe_nat_gateways", service_error_code="UnauthorizedOperation",
             expected_params={"Filter": NAT_FILTER},
         )
+        # Without AMI data a snapshot cannot be called safe to delete.
+        self.ec2.add_client_error(
+            "describe_images", service_error_code="UnauthorizedOperation",
+            expected_params={"Owners": ["self"]},
+        )
 
         snapshot = scan(self.session, REGION, PROJECT)
         self.assertEqual(
@@ -128,6 +162,7 @@ class ScanTest(unittest.TestCase):
         )
         self.assertEqual(snapshot["scans"]["eip"]["status"], "ok")
         self.assertEqual(snapshot["scans"]["nat"]["status"], "unknown")
+        self.assertEqual(snapshot["scans"]["snapshot"]["status"], "unknown")
 
 
 class CompareTest(unittest.TestCase):
@@ -141,11 +176,18 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in result["ebs"]["unchanged"]], ["vol-demo-retained"])
         self.assertEqual(len(result["eip"]["no_longer_visible"]), 1)
         self.assertEqual([r["id"] for r in result["nat"]["no_longer_visible"]], ["nat-demo-unused"])
+        self.assertEqual(
+            [r["id"] for r in result["snapshot"]["no_longer_visible"]], ["snap-demo-unused"],
+        )
+        self.assertEqual([r["id"] for r in result["snapshot"]["unchanged"]], ["snap-demo-ami"])
 
-    def test_version_1_reports_still_compare(self):
-        before = _read(ROOT / "docs" / "evidence" / "before.json")
-        after = _read(ROOT / "docs" / "evidence" / "after.json")
-        self.assertEqual(set(compare(before, after)), {"ebs", "eip"})
+    def test_older_report_versions_still_compare(self):
+        for folder, kinds in (("evidence", {"ebs", "eip"}),
+                              ("evidence/nat", {"ebs", "eip", "nat"})):
+            with self.subTest(folder=folder):
+                before = _read(ROOT / "docs" / folder / "before.json")
+                after = _read(ROOT / "docs" / folder / "after.json")
+                self.assertEqual(set(compare(before, after)), kinds)
 
     def test_mixed_versions_are_rejected(self):
         old = _read(ROOT / "docs" / "evidence" / "after.json")
@@ -153,8 +195,8 @@ class CompareTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "형식이 다른"):
             compare(old, self.after)
 
-    def test_version_2_requires_nat_scan(self):
-        del self.after["scans"]["nat"]
+    def test_current_version_requires_snapshot_scan(self):
+        del self.after["scans"]["snapshot"]
         with self.assertRaisesRegex(ValueError, "점검 결과가 모두 필요"):
             compare(self.before, self.after)
 

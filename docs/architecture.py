@@ -47,6 +47,7 @@ GLYPHS = {
     "diff": '<path d="M12 8v18M22 8v18M8.5 12h7M18.5 22h7M22 12v0"/>',
     "broom": '<path d="M22 8l-6 9M11 18h10l2 8H9z"/><path d="M13 22v4M17 22v4"/>',
     "flag": '<path d="M10 27V8M10 9h13l-3 4.5 3 4.5H10"/>',
+    "snap": '<rect x="7.5" y="11" width="19" height="14" rx="2.5"/><circle cx="17" cy="18" r="3.6"/><path d="M13 11l1.5-2.5h5L21 11"/>',
     "lock": '<rect x="10" y="15" width="14" height="11" rx="2"/><path d="M13 15v-3a4 4 0 0 1 8 0v3"/>',
 }
 
@@ -86,7 +87,7 @@ out.append(f'<rect width="{W}" height="{H}" fill="#0d1117"/>')
 t(40, 66, "AWS Lab Audit", 36, 700, "#ffffff")
 r(40, 108, 1640, 1222, fill="#f5f7fb", stroke="#f5f7fb", rx=0)
 t(88, 170, "AWS Lab Audit 동작 구조", 40, 800, "#1b2a44")
-t(88, 208, "실습 종료 후 EBS · Elastic IP · NAT 게이트웨이를 읽기 전용으로 조회하고, 정리 전후 보고서를 비교하는 Python CLI", 15, 500, SUB)
+t(88, 208, "실습 종료 후 EBS 볼륨 · Elastic IP · NAT 게이트웨이 · EBS 스냅샷을 읽기 전용으로 조회하고, 정리 전후 보고서를 비교하는 Python CLI", 15, 500, SUB)
 r(1420, 150, 228, 42, fill="#e6edf8", stroke="#b9c8e3", rx=21)
 t(1534, 177, "시드니 · ap-southeast-2", 14, 600, "#2f4a7a", anchor="middle")
 
@@ -111,7 +112,7 @@ t(1356, 282, "계정 1개 · 리전 1개 · Project 태그 1개", 14, 500, SUB, 
 r(322, 306, 300, 552, fill="#fcf1f3", stroke="#efc9cf", rx=12)
 t(342, 340, "IAM · 인증", 18, 700, "#8f1d2c")
 card(342, 370, 260, 76, "user", "", "원본 프로필", "default · 위임만 사용", soft=True)
-card(342, 494, 260, 92, "key", AWS_RED, "IAM 역할", "aws-lab-audit-readonly", sub2="Describe 권한 3개만", mono_sub=True)
+card(342, 494, 260, 92, "key", AWS_RED, "IAM 역할", "aws-lab-audit-readonly", sub2="Describe 권한 5개만", mono_sub=True)
 card(342, 634, 260, 76, "badge", AWS_RED, "AWS STS", "GetCallerIdentity")
 path("M472 446 V490", PURPLE)
 t(482, 474, "AssumeRole", 12, 600, PURPLE)
@@ -130,26 +131,29 @@ t(300, 503, "scan", 13, 700, BLUE, anchor="end")
 r(642, 306, 420, 552, fill="#eaf5f6", stroke="#c6dfe2", rx=12)
 t(662, 340, "조회 대상 · Project 태그 범위", 18, 700, "#0f5e66")
 t(662, 364, "tag:Project 필터 뒤 태그 값을 정확히 다시 비교", 13, 500, SUB, limit=380)
-card(662, 392, 380, 96, "disk", AWS_GREEN, "EBS 볼륨", "DescribeVolumes · 모든 페이지", sub2="available · 미연결 → 점검 대상")
-card(662, 510, 380, 96, "ip", AWS_ORANGE, "Elastic IP", "DescribeAddresses", sub2="연결 정보 없음 → 점검 대상")
-card(662, 628, 380, 96, "nat", AWS_PURPLE, "NAT 게이트웨이", "DescribeNatGateways · Filter", sub2="deleted · failed 제외 (요금 없음)")
-r(662, 750, 182, 34, fill="#ffffff", stroke="#c6dfe2", rx=17)
-t(753, 772, "Keep=true → 유지 예외", 13, 600, "#0f5e66", anchor="middle", limit=170)
-r(856, 750, 186, 34, fill="#ffffff", stroke="#c6dfe2", rx=17)
-t(949, 772, "조회 실패 → 확인 불가", 13, 600, "#0f5e66", anchor="middle", limit=170)
-t(662, 824, "공인 IP 값과 EBS 데이터는 보고서에 넣지 않음", 13, 500, SUB, limit=380)
+TARGET_Y = (384, 476, 568, 660)  # card tops; each card is 82 high
+card(662, TARGET_Y[0], 380, 82, "disk", AWS_GREEN, "EBS 볼륨", "DescribeVolumes · 모든 페이지", sub2="available · 미연결 → 점검 대상")
+card(662, TARGET_Y[1], 380, 82, "ip", AWS_ORANGE, "Elastic IP", "DescribeAddresses", sub2="연결 정보 없음 → 점검 대상")
+card(662, TARGET_Y[2], 380, 82, "nat", AWS_PURPLE, "NAT 게이트웨이", "DescribeNatGateways · Filter", sub2="deleted · failed 제외 (요금 없음)")
+card(662, TARGET_Y[3], 380, 82, "snap", AWS_GREEN, "EBS 스냅샷", "DescribeSnapshots · 내 소유만", sub2="내 AMI가 사용 → 연결됨")
+r(662, 762, 182, 34, fill="#ffffff", stroke="#c6dfe2", rx=17)
+t(753, 784, "Keep=true → 유지 예외", 13, 600, "#0f5e66", anchor="middle", limit=170)
+r(856, 762, 186, 34, fill="#ffffff", stroke="#c6dfe2", rx=17)
+t(949, 784, "조회 실패 → 확인 불가", 13, 600, "#0f5e66", anchor="middle", limit=170)
+t(662, 832, "공인 IP 값과 EBS 데이터는 보고서에 넣지 않음", 13, 500, SUB, limit=380)
 
 # role -> targets (read-only describes)
-path("M602 540 H632 V440 H658", BLUE, sw=2)
-path("M632 540 V676 H658", BLUE, sw=2)
-path("M632 558 H658", BLUE, sw=2)
+MID = [y + 41 for y in TARGET_Y]
+path(f"M602 540 H632 M632 {MID[0]} V{MID[-1]}", BLUE, arrow=False, sw=2)
+for y in MID:
+    path(f"M632 {y} H658", BLUE, sw=2)
 
 # panel C: verdicts
 r(1082, 306, 274, 552, fill="#f2eefb", stroke="#d9d0f0", rx=12)
 t(1102, 340, "판정 결과", 18, 700, "#4b2a8a")
 rows = [("#e8730c", "점검 대상", "정리 후보 · 요금 발생 가능"),
         ("#3f9b3a", "유지 예외", "Keep=true 태그"),
-        ("#2f6fd1", "연결됨", "사용 중인 EBS · EIP"),
+        ("#2f6fd1", "연결됨", "EBS · EIP · AMI 스냅샷"),
         ("#8a94a6", "상태 확인 필요", "pending · deleting 등")]
 for i, (dot, label, desc) in enumerate(rows):
     y = 370 + i * 66
@@ -157,13 +161,13 @@ for i, (dot, label, desc) in enumerate(rows):
     out.append(f'<circle cx="1120" cy="{y + 27}" r="6" fill="{dot}"/>')
     t(1136, y + 23, label, 15, 700, INK, limit=190)
     t(1136, y + 42, desc, 12.5, 500, SUB, limit=190)
-t(1102, 664, "보고서 형식 버전 2", 14, 700, "#4b2a8a")
-t(1102, 688, "버전 1 보고서끼리도 비교 가능", 13, 500, SUB, limit=234)
+t(1102, 664, "보고서 형식 버전 3", 14, 700, "#4b2a8a")
+t(1102, 688, "버전 1 · 2 보고서끼리도 비교 가능", 13, 500, SUB, limit=234)
 t(1102, 710, "버전이 다르면 비교 거부", 13, 500, SUB, limit=234)
 t(1102, 752, "확인 불가 유형은", 13, 500, SUB)
 t(1102, 774, "전후 비교에서 건너뜀", 13, 500, SUB, limit=234)
-path("M1042 440 H1072 V676 H1042", SLATE, dash="5 4", arrow=False)
-path("M1072 558 H1098", SLATE, dash="5 4")
+path(f"M1072 {MID[0]} V{MID[-1]}" + "".join(f" M1042 {y} H1072" for y in MID), SLATE, dash="5 4", arrow=False)
+path(f"M1072 {(MID[0] + MID[-1]) // 2} H1098", SLATE, dash="5 4")
 
 # right column: local output
 t(1396, 286, "로컬 출력", 18, 700, INK)
@@ -193,7 +197,7 @@ t(878, 973, "Keep=true 리소스는 남아 있어야 정상", 13, 600, "#b4530b"
 r(80, 1124, 1596, 152, fill="#f3faf9", stroke="#c8e3df", rx=14)
 t(98, 1160, "검증 · 자동 테스트", 21, 700, TEAL)
 checks = [(98, 360, "term", "", "모의 테스트", "botocore Stubber · 10개"),
-          (488, 360, "flag", AWS_ORANGE, "실계정 검증", "11-28 EBS · EIP · 11-29 NAT"),
+          (488, 360, "flag", AWS_ORANGE, "실계정 검증", "EBS · EIP · NAT · 스냅샷 3회"),
           (878, 360, "lock", "", "가린 증거", "docs/evidence · 계정 · ID 가림"),
           (1268, 390, "play", "#24292f", "GitHub Actions", "Python 3.11 · 3.13 · 증거 재현")]
 for x, w, g, c, title, sub in checks:
