@@ -1,0 +1,27 @@
+{
+  "schema_version": 3,
+  "scanned_at": "2026-11-30T01:43:54+00:00",
+  "scope": {
+    "account_id": "123456789012",
+    "region": "ap-southeast-2",
+    "project": "aws-lab-audit-verify"
+  },
+  "scans": {
+    "ebs": {
+      "status": "ok",
+      "resources": []
+    },
+    "eip": {
+      "status": "ok",
+      "resources": []
+    },
+    "nat": {
+      "status": "ok",
+      "resources": []
+    },
+    "snapshot": {
+      "status": "ok",
+      "resources": []
+    }
+  }
+}
