@@ -7,6 +7,7 @@
 ### 추가
 
 - EBS 스냅샷 점검을 추가했습니다. 내 계정 소유 스냅샷만 조회하고, 내 AMI가 쓰는 스냅샷은 AMI ID와 함께 "연결됨"으로 표시합니다. `completed`이고 AMI가 쓰지 않으면 점검 대상입니다. AMI 목록을 읽지 못하면 스냅샷 유형 전체를 확인 불가로 기록합니다. 필요한 권한은 `ec2:DescribeSnapshots`, `ec2:DescribeImages`입니다.
+- 실제 스냅샷 2개와 AMI 1개를 약 4분 동안 만들어 검증했습니다. AMI가 쓰는 스냅샷은 "연결됨"으로 나오고 AWS도 삭제를 거부했으며, AMI를 해제하자 "점검 대상"으로 바뀌었습니다. 가린 증거는 [`docs/evidence/snapshot/`](docs/evidence/snapshot/)에 있고, CI가 비교 결과 재현을 확인합니다.
 
 ### 변경
 

@@ -1,0 +1,14 @@
+AWS 정리 전후 비교 · ap-southeast-2 | Project=aws-lab-audit-verify
+
+EBS 볼륨
+  두 보고서 모두 리소스 없음
+
+Elastic IP
+  두 보고서 모두 리소스 없음
+
+NAT 게이트웨이
+  두 보고서 모두 리소스 없음
+
+EBS 스냅샷
+  변경 전: snap-ami-masked  연결됨  (State=completed, Size=1 GiB, AMI=ami-masked)
+  변경 후: snap-ami-masked  점검 대상  (State=completed, Size=1 GiB)
