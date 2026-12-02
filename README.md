@@ -4,7 +4,7 @@
 
 AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅샷이 남았는지 읽기 전용으로 확인하는 Python CLI입니다. Terraform 정리 후 콘솔과 CLI를 오가며 확인하던 작업을 JSON 보고서 두 장으로 재현합니다.
 
-![AWS Lab Audit 동작 구조](docs/architecture.png)
+![AWS Lab Audit 아키텍처. 로컬 CLI가 AWS STS로 계정을 확인하고 EC2 API로 리소스를 조회합니다. CLI가 응답을 판정해 정리 전후 JSON을 저장하고 compare가 두 보고서를 로컬에서 비교합니다.](docs/architecture.png)
 
 ## 한눈에 보기
 
@@ -50,6 +50,8 @@ uv run aws-lab-audit compare examples/before.json examples/after.json
 연결되지 않은 EBS 볼륨, Elastic IP, 켜져 있던 NAT 게이트웨이, 쓰지 않는 스냅샷이 이후 보고서에서 사라집니다. `Keep=true` 볼륨과 AMI가 쓰는 스냅샷은 그대로 남습니다. 예제의 계정과 리소스 ID는 가상 값입니다.
 
 ### 내 실습 환경에서
+
+![AWS 실습 정리 전후 점검 순서. 정리 전 scan으로 before.json을 저장하고, 실습 리소스를 정리한 뒤 같은 계정·리전·Project 태그로 다시 scan해 after.json을 저장합니다. compare로 같은 버전의 두 보고서를 비교합니다.](docs/workflow.png)
 
 AWS CLI나 SDK가 쓸 수 있는 인증을 먼저 설정합니다. 이름이 지정된 프로필은 `--profile`로 고릅니다.
 
@@ -120,6 +122,7 @@ tests/            모의 AWS 테스트
 examples/         AWS 계정 없이 비교해 볼 샘플 보고서
 docs/
   architecture.*  위 구조도 (python3 docs/architecture.py로 다시 생성)
+  workflow.*      정리 전후 점검 순서 그림과 SVG 원본
   real-account-check.md
   evidence/       가린 실계정 증거
 ```

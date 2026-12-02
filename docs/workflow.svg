@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="372" viewBox="0 0 1000 372"
+     role="img" aria-labelledby="title description">
+  <title id="title">AWS 실습 정리 전후 점검 순서</title>
+  <desc id="description">정리 전 scan으로 before.json을 저장하고, 사용자가 실습 리소스를 정리한다. 같은 계정, 리전, Project 태그로 다시 scan해 after.json을 만들고, compare로 같은 버전의 두 보고서를 비교한다.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="370" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <g font-family="Pretendard, Apple SD Gothic Neo, Noto Sans KR, Malgun Gothic, sans-serif" fill="#17243a">
+    <text x="500" y="42" text-anchor="middle" font-size="25" font-weight="800">AWS 실습 정리 전후 점검 순서</text>
+    <text x="500" y="70" text-anchor="middle" font-size="16" fill="#475569">계정 · 리전 · Project 태그를 두 번의 scan에서 동일하게 지정</text>
+
+    <g fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M236 169h22"/>
+      <path d="M482 169h22"/>
+      <path d="M728 169h22"/>
+    </g>
+
+    <g transform="translate(24 96)">
+      <rect width="210" height="146" rx="10" fill="#eff6ff" stroke="#2563a6" stroke-width="1.5"/>
+      <circle cx="184" cy="26" r="13" fill="#2563a6"/>
+      <text x="15" y="33" font-size="18" font-weight="750" fill="#194a83">정리 전 조회</text>
+      <text x="184" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">1</text>
+      <text x="15" y="67" font-size="15">실습 직후 읽기 전용 조회</text>
+      <path d="M15 87h180" stroke="#bed5ec"/>
+      <text x="15" y="115" font-size="14" font-family="ui-monospace, Menlo, Consolas, monospace">scan → before.json</text>
+    </g>
+
+    <g transform="translate(270 96)">
+      <rect width="210" height="146" rx="10" fill="#fff7ed" stroke="#ab4c14" stroke-width="1.5"/>
+      <circle cx="184" cy="26" r="13" fill="#ab4c14"/>
+      <text x="15" y="33" font-size="18" font-weight="750" fill="#8d3a0e">실습 리소스 정리</text>
+      <text x="184" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">2</text>
+      <text x="15" y="67" font-size="15">사용자가 남길 항목 확인</text>
+      <path d="M15 87h180" stroke="#edd4bd"/>
+      <text x="15" y="115" font-size="14">Terraform 또는 수동 정리</text>
+    </g>
+
+    <g transform="translate(516 96)">
+      <rect width="210" height="146" rx="10" fill="#ecfdf5" stroke="#137969" stroke-width="1.5"/>
+      <circle cx="184" cy="26" r="13" fill="#137969"/>
+      <text x="15" y="33" font-size="18" font-weight="750" fill="#0e6155">정리 후 조회</text>
+      <text x="184" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">3</text>
+      <text x="15" y="67" font-size="15">같은 AWS 범위로 다시 조회</text>
+      <path d="M15 87h180" stroke="#b7dfd3"/>
+      <text x="15" y="115" font-size="14" font-family="ui-monospace, Menlo, Consolas, monospace">scan → after.json</text>
+    </g>
+
+    <g transform="translate(762 96)">
+      <rect width="210" height="146" rx="10" fill="#f5f3ff" stroke="#6347ae" stroke-width="1.5"/>
+      <circle cx="184" cy="26" r="13" fill="#6347ae"/>
+      <text x="15" y="33" font-size="18" font-weight="750" fill="#543591">보고서 비교</text>
+      <text x="184" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">4</text>
+      <text x="15" y="67" font-size="15">같은 버전과 범위인지 검사</text>
+      <path d="M15 87h180" stroke="#d7cdef"/>
+      <text x="15" y="115" font-size="14"><tspan font-family="ui-monospace, Menlo, Consolas, monospace">compare</tspan><tspan> → 터미널 요약</tspan></text>
+    </g>
+
+    <rect x="24" y="261" width="948" height="87" rx="10" fill="#fff" stroke="#cbd5e1"/>
+    <text x="42" y="295" font-size="16" font-weight="750">비교 결과</text>
+    <text x="139" y="295" font-size="16">새로 조회됨 · 이 태그 범위에서 더 이상 조회되지 않음 · 변경 · 변경 없음</text>
+    <text x="42" y="324" font-size="14" fill="#475569">조회에 실패한 리소스 유형은 비교 불가로 표시</text>
+  </g>
+</svg>
