@@ -1,13 +1,16 @@
 import unittest
+from contextlib import redirect_stdout
 from copy import deepcopy
+from io import StringIO
 from pathlib import Path
-from unittest.mock import Mock
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 import boto3
 from botocore.stub import Stubber
 
 from aws_lab_audit.audit import compare, scan
-from aws_lab_audit.cli import _read
+from aws_lab_audit.cli import _read, main
 
 
 REGION = "ap-southeast-2"
@@ -20,6 +23,36 @@ EXAMPLES = ROOT / "examples"
 
 def tags(project=PROJECT):
     return [{"Key": "Project", "Value": project}]
+
+
+class ScanExitCodeTest(unittest.TestCase):
+    def test_scan_exit_codes_and_saved_reports(self):
+        with_review = _read(EXAMPLES / "before.json")
+        without_review = _read(EXAMPLES / "after.json")
+        incomplete = deepcopy(with_review)
+        incomplete["scans"]["eip"] = {
+            "status": "unknown", "error": "UnauthorizedOperation", "resources": [],
+        }
+        cases = (
+            ("default with review", with_review, [], 0),
+            ("flag with review", with_review, ["--fail-on-review"], 3),
+            ("flag with only retained or connected resources", without_review, ["--fail-on-review"], 0),
+            ("flag with review and failed lookup", incomplete, ["--fail-on-review"], 2),
+        )
+        for name, report, options, expected in cases:
+            with self.subTest(name=name), TemporaryDirectory() as directory:
+                output = Path(directory) / "scan.json"
+                args = [
+                    "scan", "--region", REGION, "--project", PROJECT, "--output", str(output),
+                    *options,
+                ]
+                with (
+                    patch("aws_lab_audit.cli.boto3.Session"),
+                    patch("aws_lab_audit.cli.scan", return_value=report),
+                    redirect_stdout(StringIO()),
+                ):
+                    self.assertEqual(main(args), expected)
+                self.assertEqual(_read(output), report)
 
 
 class ScanTest(unittest.TestCase):
