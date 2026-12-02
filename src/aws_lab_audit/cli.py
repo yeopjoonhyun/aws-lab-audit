@@ -65,7 +65,10 @@ def _argument_parser():
     parser = argparse.ArgumentParser(description="AWS 실습 환경의 잔여 리소스 점검")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    scan_parser = commands.add_parser("scan", help="EBS와 Elastic IP를 조회해 JSON으로 저장")
+    scan_parser = commands.add_parser(
+        "scan",
+        help="EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅샷을 조회해 JSON으로 저장",
+    )
     scan_parser.add_argument("--region", required=True, help="AWS 리전")
     scan_parser.add_argument("--project", required=True, help="Project 태그의 정확한 값")
     scan_parser.add_argument("--profile", help="AWS 공유 설정 파일에 정의된 프로필")
