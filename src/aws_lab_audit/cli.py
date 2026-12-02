@@ -73,6 +73,10 @@ def _argument_parser():
     scan_parser.add_argument("--project", required=True, help="Project 태그의 정확한 값")
     scan_parser.add_argument("--profile", help="AWS 공유 설정 파일에 정의된 프로필")
     scan_parser.add_argument("--output", required=True, type=Path, help="보고서 파일 경로")
+    scan_parser.add_argument(
+        "--fail-on-review", action="store_true",
+        help="조회 완료 후 점검 대상이 남아 있으면 종료 코드 3 반환",
+    )
 
     compare_parser = commands.add_parser("compare", help="같은 범위의 보고서 두 개 비교")
     compare_parser.add_argument("before", type=Path, help="이전 JSON 보고서")
@@ -98,7 +102,15 @@ def main(argv=None):
             before, after = _read(args.before), _read(args.after)
             results = compare(before, after)
             _show_comparison(before, results)
-        return 2 if any(result["status"] == "unknown" for result in results.values()) else 0
+        if any(result["status"] == "unknown" for result in results.values()):
+            return 2
+        if args.command == "scan" and args.fail_on_review and any(
+            resource["status"] == "review"
+            for result in results.values()
+            for resource in result["resources"]
+        ):
+            return 3
+        return 0
     except ClientError as exc:
         print(f"AWS 요청 실패: {exc.response['Error']['Code']}", file=sys.stderr)
     except (OSError, ValueError, BotoCoreError) as exc:

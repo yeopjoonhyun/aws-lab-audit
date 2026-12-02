@@ -78,6 +78,8 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 
 보고서 형식은 버전 3입니다. 예전 보고서도 같은 버전끼리는 계속 비교할 수 있고, 버전이 다른 보고서끼리는 비교를 거부합니다.
 
+CI에서 정리 완료 여부를 확인하려면 정리 후 `scan` 명령에 `--fail-on-review`를 추가하세요. 조회가 완료되고 점검 대상이 하나라도 있으면 JSON 보고서를 저장한 뒤 코드 `3`으로 종료합니다. `Keep=true`는 유지 예외로 처리하며, 조회에 실패한 유형이 있으면 코드 `2`가 우선합니다.
+
 | 버전 | 들어 있는 유형 |
 | --- | --- |
 | 1 | EBS 볼륨, Elastic IP |
@@ -89,6 +91,7 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 | 0 | 요청한 조회 또는 비교 완료. 점검 대상 유무는 보고서에 표시 |
 | 1 | 인증, 입력 파일, 출력 파일, 보고서 형식이나 범위 오류 |
 | 2 | 조회 또는 비교가 불완전함. 확인 불가 항목은 따로 확인 필요 |
+| 3 | `scan --fail-on-review`로 조회를 완료했고 점검 대상이 남아 있음 |
 
 ## 검증
 
