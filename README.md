@@ -15,7 +15,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 모의 AWS 테스트 10개, 실계정 검증 3회, GitHub Actions |
+| 검증 | 자동 테스트 11개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -72,6 +72,43 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 
 리소스에 `Project=my-lab` 태그가 있어야 점검 범위에 들어갑니다. 보고서에서 사라진 항목은 삭제되었거나 `Project` 태그가 바뀌었을 수 있습니다. `scan`은 이미 있는 보고서 파일을 덮어쓰지 않습니다. 실제 계정 번호와 리소스 ID가 담긴 JSON은 공유하기 전에 가려 주세요.
 
+### GitHub Actions에서 Terraform 정리 후 확인
+
+기존 Terraform 정리 작업의 `steps` 목록에서 정리 단계 다음에 아래 단계를 추가합니다. 해당 작업에 AWS 인증이 설정되어 있고 위 표의 EC2 조회 권한이 있어야 합니다. `AWS_REGION`과 `AUDIT_PROJECT`는 실습 리전과 실제 `Project` 태그 값으로 바꿉니다.
+
+```yaml
+- name: Check out AWS Lab Audit
+  uses: actions/checkout@v4
+  with:
+    repository: yeopjoonhyun/aws-lab-audit
+    ref: 74c8b0b3b36ca1fc0a0c5043715f9e47b85a82a7
+    path: _aws-lab-audit
+    persist-credentials: false
+- name: Set up uv
+  uses: astral-sh/setup-uv@v6
+  with:
+    python-version: "3.13"
+- name: Check for leftover resources
+  id: audit
+  working-directory: _aws-lab-audit
+  env:
+    AWS_REGION: ap-southeast-2
+    AUDIT_PROJECT: my-lab
+  run: |
+    mkdir -p reports
+    uv run --locked aws-lab-audit scan --region "$AWS_REGION" \
+      --project "$AUDIT_PROJECT" --fail-on-review --output reports/after.json
+- name: Upload audit report
+  if: ${{ !cancelled() && (steps.audit.outcome == 'success' || steps.audit.outcome == 'failure') && hashFiles('_aws-lab-audit/reports/after.json') != '' }}
+  uses: actions/upload-artifact@v4
+  with:
+    name: aws-lab-audit-after
+    path: _aws-lab-audit/reports/after.json
+    retention-days: 7
+```
+
+점검이 코드 `2`나 `3`으로 실패해도 보고서 파일이 있으면 실행 결과의 **Artifacts**에서 내려받을 수 있습니다. JSON에 실제 계정 번호와 리소스 ID가 들어가므로 비공개 저장소에서 이 예제를 사용하세요. [GitHub Actions 상태 검사 함수](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions) · [보고서 업로드 동작](https://github.com/actions/upload-artifact/tree/v4)
+
 ## 보고서와 종료 코드
 
 보고서에는 계정, 리전, `Project` 값과 조회 시각이 함께 기록되고, `compare`는 이 범위가 같은 보고서끼리만 비교합니다. 결과는 "새로 조회됨", "이 태그 범위에서 더 이상 조회되지 않음", "변경", "변경 없음"으로 나뉩니다.
@@ -112,8 +149,9 @@ botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, �
 | 2026-11-28 | 1 GiB 볼륨 2개(1개 `Keep=true`), Elastic IP 1개 | 버전 1 | 삭제한 볼륨과 EIP는 "더 이상 조회되지 않음", Keep 볼륨은 "변경 없음". AWS CLI 직접 조회와 일치 | 약 1분 |
 | 2026-11-29 | private NAT 게이트웨이 1개 | 버전 2 | `available`은 점검 대상, `deleting`은 상태 확인 필요. 삭제 후 AWS가 `deleted`로 돌려줘도 보고서에서는 빠짐 | 약 4분 |
 | 2026-11-30 | 스냅샷 2개, 그중 1개로 등록한 AMI | 버전 3 | AMI가 쓰는 스냅샷은 "연결됨"이고 AWS도 삭제를 `InvalidSnapshot.InUse`로 거부. AMI 해제 뒤 같은 스냅샷이 "점검 대상"으로 변경 | 약 4분 |
+| 2026-12-04 | 1 GiB gp3 볼륨 1개 | 버전 3 | `--fail-on-review`가 정리 전 `3`, 정리 후 `0`을 반환. 두 실행 모두 JSON 저장 | 약 14초 |
 
-세 번 모두 마지막 조회에서 남은 리소스가 없었습니다. 절차와 성공 기준은 [`docs/real-account-check.md`](docs/real-account-check.md)에 있고, 계정 번호와 리소스 ID를 가린 보고서는 [`docs/evidence/`](docs/evidence/), [`docs/evidence/nat/`](docs/evidence/nat/), [`docs/evidence/snapshot/`](docs/evidence/snapshot/)에 있습니다.
+네 번 모두 마지막 조회에서 남은 리소스가 없었습니다. 절차와 성공 기준은 [`docs/real-account-check.md`](docs/real-account-check.md)에 있고, 초기 세 검증의 계정 번호와 리소스 ID를 가린 보고서는 [`docs/evidence/`](docs/evidence/), [`docs/evidence/nat/`](docs/evidence/nat/), [`docs/evidence/snapshot/`](docs/evidence/snapshot/)에 있습니다.
 
 ## 저장소 구조
 
