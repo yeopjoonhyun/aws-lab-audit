@@ -78,14 +78,14 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 
 ```yaml
 - name: Check out AWS Lab Audit
-  uses: actions/checkout@v4
+  uses: actions/checkout@v7.0.1
   with:
     repository: yeopjoonhyun/aws-lab-audit
     ref: v0.2.0
     path: _aws-lab-audit
     persist-credentials: false
 - name: Set up uv
-  uses: astral-sh/setup-uv@v6
+  uses: astral-sh/setup-uv@v10.4.2
   with:
     python-version: "3.13"
 - name: Check for leftover resources
@@ -100,14 +100,14 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
       --project "$AUDIT_PROJECT" --fail-on-review --output reports/after.json
 - name: Upload audit report
   if: ${{ !cancelled() && (steps.audit.outcome == 'success' || steps.audit.outcome == 'failure') && hashFiles('_aws-lab-audit/reports/after.json') != '' }}
-  uses: actions/upload-artifact@v4
+  uses: actions/upload-artifact@v7.0.2
   with:
     name: aws-lab-audit-after
     path: _aws-lab-audit/reports/after.json
     retention-days: 7
 ```
 
-점검이 코드 `2`나 `3`으로 실패해도 보고서 파일이 있으면 실행 결과의 **Artifacts**에서 내려받을 수 있습니다. JSON에 실제 계정 번호와 리소스 ID가 들어가므로 비공개 저장소에서 이 예제를 사용하세요. [GitHub Actions 상태 검사 함수](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions) · [보고서 업로드 동작](https://github.com/actions/upload-artifact/tree/v4)
+점검이 코드 `2`나 `3`으로 실패해도 보고서 파일이 있으면 실행 결과의 **Artifacts**에서 내려받을 수 있습니다. JSON에 실제 계정 번호와 리소스 ID가 들어가므로 비공개 저장소에서 이 예제를 사용하세요. [GitHub Actions 상태 검사 함수](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions) · [보고서 업로드 동작](https://github.com/actions/upload-artifact/tree/v7.0.2)
 
 ## 보고서와 종료 코드
 
