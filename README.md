@@ -81,7 +81,7 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
   uses: actions/checkout@v7.0.1
   with:
     repository: yeopjoonhyun/aws-lab-audit
-    ref: v0.2.0
+    ref: v0.3.0
     path: _aws-lab-audit
     persist-credentials: false
 - name: Set up uv
