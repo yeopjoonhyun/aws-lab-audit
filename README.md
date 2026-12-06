@@ -159,6 +159,16 @@ botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, �
 
 네 번 모두 마지막 조회에서 남은 리소스가 없었습니다. 절차와 성공 기준은 [`docs/real-account-check.md`](docs/real-account-check.md)에 있고, 초기 세 검증의 계정 번호와 리소스 ID를 가린 보고서는 [`docs/evidence/`](docs/evidence/), [`docs/evidence/nat/`](docs/evidence/nat/), [`docs/evidence/snapshot/`](docs/evidence/snapshot/)에 있습니다.
 
+### GitHub Actions 실습 결과
+
+2026-12-06에 비공개 Terraform 실습 저장소의 GitHub Actions에서 [`v0.3.0`](https://github.com/yeopjoonhyun/aws-lab-audit/releases/tag/v0.3.0)을 검증했습니다. 비교 작업에는 이전 실습에서 저장한 정리 전후 JSON을 재사용했습니다.
+
+| 검증 | 결과 |
+| --- | --- |
+| 점검 대상이 남은 보고서에 `compare --fail-on-review` 실행 | 기존 EBS 볼륨이 점검 대상으로 표시되고, 종료 코드 `3`으로 작업 실패 |
+| 정리 전후 보고서에 `compare --fail-on-review` 실행 | EBS 볼륨이 해당 태그 범위에서 더 이상 조회되지 않는 것으로 표시되고, 종료 코드 `0`으로 작업 성공 |
+| 실제 AWS에 `scan --fail-on-review` 실행 | 읽기 전용 조회와 JSON 아티팩트 업로드 성공. 내려받은 보고서에서 남은 리소스 0개 확인 |
+
 ## 저장소 구조
 
 ```text
