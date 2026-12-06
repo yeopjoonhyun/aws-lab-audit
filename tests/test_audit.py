@@ -1,3 +1,4 @@
+import json
 import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
@@ -202,6 +203,30 @@ class CompareTest(unittest.TestCase):
     def setUp(self):
         self.before = _read(EXAMPLES / "before.json")
         self.after = _read(EXAMPLES / "after.json")
+
+    def test_compare_exit_codes_use_the_later_report(self):
+        incomplete_earlier = deepcopy(self.before)
+        incomplete_earlier["scans"]["eip"] = {
+            "status": "unknown", "error": "UnauthorizedOperation", "resources": [],
+        }
+        cases = (
+            ("default with review", self.before, self.before, [], 0),
+            ("unchanged review", self.before, self.before, ["--fail-on-review"], 3),
+            ("new review", self.after, self.before, ["--fail-on-review"], 3),
+            ("review only in first report", self.before, self.after, ["--fail-on-review"], 0),
+            ("review with failed earlier lookup", incomplete_earlier, self.before, ["--fail-on-review"], 2),
+        )
+        with TemporaryDirectory() as directory:
+            before_path = Path(directory) / "before.json"
+            after_path = Path(directory) / "after.json"
+            for name, before, after, options, expected in cases:
+                with self.subTest(name=name), redirect_stdout(StringIO()) as output:
+                    before_path.write_text(json.dumps(before), encoding="utf-8")
+                    after_path.write_text(json.dumps(after), encoding="utf-8")
+                    self.assertEqual(
+                        main(["compare", str(before_path), str(after_path), *options]), expected,
+                    )
+                    self.assertIn("AWS 정리 전후 비교", output.getvalue())
 
     def test_only_reports_disappearance_and_retention_in_selected_scope(self):
         result = compare(self.before, self.after)

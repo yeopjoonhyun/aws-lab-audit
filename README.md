@@ -15,7 +15,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 11개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 12개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -117,6 +117,12 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 
 CI에서 정리 완료 여부를 확인하려면 정리 후 `scan` 명령에 `--fail-on-review`를 추가하세요. 조회가 완료되고 점검 대상이 하나라도 있으면 JSON 보고서를 저장한 뒤 코드 `3`으로 종료합니다. `Keep=true`는 유지 예외로 처리하며, 조회에 실패한 유형이 있으면 코드 `2`가 우선합니다.
 
+이미 저장한 보고서로 확인할 때는 `compare`에 같은 옵션을 사용하세요. 비교 결과를 출력하고, 정리 후 보고서에 점검 대상이 있으면 코드 `3`을 반환합니다. 두 보고서 중 하나라도 조회가 불완전하면 코드 `2`가 우선합니다.
+
+```sh
+uv run aws-lab-audit compare --fail-on-review reports/before.json reports/after.json
+```
+
 | 버전 | 들어 있는 유형 |
 | --- | --- |
 | 1 | EBS 볼륨, Elastic IP |
@@ -128,7 +134,7 @@ CI에서 정리 완료 여부를 확인하려면 정리 후 `scan` 명령에 `--
 | 0 | 요청한 조회 또는 비교 완료. 점검 대상 유무는 보고서에 표시 |
 | 1 | 인증, 입력 파일, 출력 파일, 보고서 형식이나 범위 오류 |
 | 2 | 조회 또는 비교가 불완전함. 확인 불가 항목은 따로 확인 필요 |
-| 3 | `scan --fail-on-review`로 조회를 완료했고 점검 대상이 남아 있음 |
+| 3 | `--fail-on-review`를 사용했고 조회 결과 또는 정리 후 보고서에 점검 대상이 남아 있음 |
 
 ## 검증
 

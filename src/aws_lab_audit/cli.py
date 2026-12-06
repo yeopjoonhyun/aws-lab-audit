@@ -81,6 +81,10 @@ def _argument_parser():
     compare_parser = commands.add_parser("compare", help="같은 범위의 보고서 두 개 비교")
     compare_parser.add_argument("before", type=Path, help="이전 JSON 보고서")
     compare_parser.add_argument("after", type=Path, help="이후 JSON 보고서")
+    compare_parser.add_argument(
+        "--fail-on-review", action="store_true",
+        help="비교 완료 후 이후 보고서에 점검 대상이 있으면 종료 코드 3 반환",
+    )
     return parser
 
 
@@ -99,14 +103,14 @@ def main(argv=None):
             print(f"\n보고서: {args.output}")
             results = snapshot["scans"]
         else:
-            before, after = _read(args.before), _read(args.after)
-            results = compare(before, after)
+            before, snapshot = _read(args.before), _read(args.after)
+            results = compare(before, snapshot)
             _show_comparison(before, results)
         if any(result["status"] == "unknown" for result in results.values()):
             return 2
-        if args.command == "scan" and args.fail_on_review and any(
+        if args.fail_on_review and any(
             resource["status"] == "review"
-            for result in results.values()
+            for result in snapshot["scans"].values()
             for resource in result["resources"]
         ):
             return 3
