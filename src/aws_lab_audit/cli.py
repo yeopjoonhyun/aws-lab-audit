@@ -16,6 +16,18 @@ def _read(path):
         return json.load(stream)
 
 
+def _write_report(path, snapshot):
+    stream = path.open("x", encoding="utf-8")
+    try:
+        with stream:
+            json.dump(snapshot, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+    except BaseException:
+        # Remove this run's incomplete output on write, close, or interrupt errors.
+        path.unlink(missing_ok=True)
+        raise
+
+
 def _scope(snapshot):
     scope = snapshot["scope"]
     return f"{scope['region']} | Project={scope['project']}"
@@ -95,10 +107,7 @@ def main(argv=None):
             if not args.region.strip() or not args.project.strip():
                 raise ValueError("리전과 프로젝트 태그는 비어 있을 수 없습니다.")
             snapshot = scan(boto3.Session(profile_name=args.profile), args.region, args.project)
-            # Exclusive creation keeps prior scan evidence intact on retries.
-            with args.output.open("x", encoding="utf-8") as stream:
-                json.dump(snapshot, stream, ensure_ascii=False, indent=2)
-                stream.write("\n")
+            _write_report(args.output, snapshot)
             _show_snapshot(snapshot)
             print(f"\n보고서: {args.output}")
             results = snapshot["scans"]

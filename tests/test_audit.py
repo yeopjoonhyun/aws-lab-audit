@@ -1,6 +1,6 @@
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from io import StringIO
 from pathlib import Path
@@ -27,6 +27,42 @@ def tags(project=PROJECT):
 
 
 class ScanExitCodeTest(unittest.TestCase):
+    def test_failed_report_write_leaves_path_available_for_retry(self):
+        report = _read(EXAMPLES / "before.json")
+
+        def interrupted_write(_report, stream, **_options):
+            stream.write('{"schema_version":')
+            raise OSError("simulated disk write failure")
+
+        with (
+            TemporaryDirectory() as directory,
+            patch("aws_lab_audit.cli.boto3.Session"),
+            patch("aws_lab_audit.cli.scan", return_value=report),
+            redirect_stdout(StringIO()),
+            redirect_stderr(StringIO()),
+        ):
+            output = Path(directory) / "scan.json"
+            args = ["scan", "--region", REGION, "--project", PROJECT, "--output", str(output)]
+            with patch("aws_lab_audit.cli.json.dump", side_effect=interrupted_write):
+                self.assertEqual(main(args), 1)
+            self.assertFalse(output.exists())
+            self.assertEqual(main(args), 0)
+            self.assertEqual(_read(output), report)
+
+    def test_scan_preserves_an_existing_report(self):
+        with (
+            TemporaryDirectory() as directory,
+            patch("aws_lab_audit.cli.boto3.Session"),
+            patch("aws_lab_audit.cli.scan", return_value=_read(EXAMPLES / "after.json")),
+            redirect_stderr(StringIO()),
+        ):
+            output = Path(directory) / "scan.json"
+            prior = (EXAMPLES / "before.json").read_bytes()
+            output.write_bytes(prior)
+            args = ["scan", "--region", REGION, "--project", PROJECT, "--output", str(output)]
+            self.assertEqual(main(args), 1)
+            self.assertEqual(output.read_bytes(), prior)
+
     def test_scan_exit_codes_and_saved_reports(self):
         with_review = _read(EXAMPLES / "before.json")
         without_review = _read(EXAMPLES / "after.json")

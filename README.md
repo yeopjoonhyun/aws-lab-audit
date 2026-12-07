@@ -15,7 +15,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 12개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 14개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -70,7 +70,7 @@ uv run aws-lab-audit scan \
 uv run aws-lab-audit compare reports/before.json reports/after.json
 ```
 
-리소스에 `Project=my-lab` 태그가 있어야 점검 범위에 들어갑니다. 보고서에서 사라진 항목은 삭제되었거나 `Project` 태그가 바뀌었을 수 있습니다. `scan`은 이미 있는 보고서 파일을 덮어쓰지 않습니다. 실제 계정 번호와 리소스 ID가 담긴 JSON은 공유하기 전에 가려 주세요.
+리소스에 `Project=my-lab` 태그가 있어야 점검 범위에 들어갑니다. 보고서에서 사라진 항목은 삭제되었거나 `Project` 태그가 바뀌었을 수 있습니다. `scan`은 이미 있는 보고서 파일을 덮어쓰지 않습니다. 쓰기 오류가 발생하면 이번 실행에서 만든 불완전한 파일을 지워 같은 경로로 재시도할 수 있게 합니다. 실제 계정 번호와 리소스 ID가 담긴 JSON은 공유하기 전에 가려 주세요.
 
 ### GitHub Actions에서 Terraform 정리 후 확인
 
