@@ -240,6 +240,30 @@ class CompareTest(unittest.TestCase):
         self.before = _read(EXAMPLES / "before.json")
         self.after = _read(EXAMPLES / "after.json")
 
+    def test_compare_rejects_unsupported_report_versions(self):
+        for version in ([], {}, True, 3.0, "3", None, 99):
+            with self.subTest(version=version):
+                invalid = {**self.after, "schema_version": version}
+                with self.assertRaisesRegex(ValueError, "이전 보고서.*지원하지 않는"):
+                    compare(invalid, self.after)
+                with self.assertRaisesRegex(ValueError, "이후 보고서.*지원하지 않는"):
+                    compare(self.before, invalid)
+
+    def test_compare_reports_the_problem_file_for_invalid_input(self):
+        cases = (
+            (b'{\n  "schema_version":\n}', ("invalid.json", "줄 3, 열 1")),
+            (b"\xff", ("invalid.json", "UTF-8")),
+            (json.dumps({**self.after, "schema_version": []}).encode(), ("이후 보고서",)),
+        )
+        with TemporaryDirectory() as directory:
+            invalid = Path(directory) / "invalid.json"
+            for contents, messages in cases:
+                with self.subTest(messages=messages), redirect_stderr(StringIO()) as errors:
+                    invalid.write_bytes(contents)
+                    self.assertEqual(main(["compare", str(EXAMPLES / "before.json"), str(invalid)]), 1)
+                    for message in messages:
+                        self.assertIn(message, errors.getvalue())
+
     def test_compare_exit_codes_use_the_later_report(self):
         incomplete_earlier = deepcopy(self.before)
         incomplete_earlier["scans"]["eip"] = {

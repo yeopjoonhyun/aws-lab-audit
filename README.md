@@ -15,7 +15,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 14개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 16개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -114,6 +114,8 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 보고서에는 계정, 리전, `Project` 값과 조회 시각이 함께 기록되고, `compare`는 이 범위가 같은 보고서끼리만 비교합니다. 결과는 "새로 조회됨", "이 태그 범위에서 더 이상 조회되지 않음", "변경", "변경 없음"으로 나뉩니다.
 
 보고서 형식은 버전 3입니다. 예전 보고서도 같은 버전끼리는 계속 비교할 수 있고, 버전이 다른 보고서끼리는 비교를 거부합니다.
+
+`compare`는 잘못된 입력에 종료 코드 `1`을 반환합니다. JSON 구문 오류에는 파일 경로와 줄·열을 표시하고, 보고서 형식 오류에는 어느 쪽 보고서가 잘못됐는지 표시합니다.
 
 CI에서 정리 완료 여부를 확인하려면 정리 후 `scan` 명령에 `--fail-on-review`를 추가하세요. 조회가 완료되고 점검 대상이 하나라도 있으면 JSON 보고서를 저장한 뒤 코드 `3`으로 종료합니다. `Keep=true`는 유지 예외로 처리하며, 조회에 실패한 유형이 있으면 코드 `2`가 우선합니다.
 

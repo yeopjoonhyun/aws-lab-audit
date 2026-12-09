@@ -12,8 +12,15 @@ from .audit import RESOURCE_LABELS, RESOURCE_STATES, compare, scan
 
 
 def _read(path):
-    with path.open(encoding="utf-8") as stream:
-        return json.load(stream)
+    try:
+        with path.open(encoding="utf-8") as stream:
+            return json.load(stream)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"{path}의 JSON이 올바르지 않습니다 (줄 {error.lineno}, 열 {error.colno})."
+        ) from error
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{path}의 내용을 UTF-8로 읽을 수 없습니다.") from error
 
 
 def _write_report(path, snapshot):

@@ -137,9 +137,10 @@ def scan(session, region, project):
 
 def validate_report(snapshot):
     """Reject incomplete and unsupported files instead of treating them as empty."""
-    if not isinstance(snapshot, dict) or snapshot.get("schema_version") not in KINDS_BY_VERSION:
+    version = snapshot.get("schema_version") if isinstance(snapshot, dict) else None
+    if type(version) is not int or version not in KINDS_BY_VERSION:
         raise ValueError("지원하지 않는 보고서 형식입니다.")
-    kinds = KINDS_BY_VERSION[snapshot["schema_version"]]
+    kinds = KINDS_BY_VERSION[version]
     scope = snapshot.get("scope")
     scope_keys = ("account_id", "region", "project")
     if not isinstance(scope, dict) or not all(
@@ -174,8 +175,11 @@ def validate_report(snapshot):
 
 
 def compare(before, after):
-    validate_report(before)
-    validate_report(after)
+    for label, report in (("이전 보고서", before), ("이후 보고서", after)):
+        try:
+            validate_report(report)
+        except ValueError as error:
+            raise ValueError(f"{label} — {error}") from error
     if before["schema_version"] != after["schema_version"]:
         raise ValueError("형식이 다른 보고서는 비교할 수 없습니다. 같은 버전으로 다시 조회하세요.")
     if before["scope"] != after["scope"]:
