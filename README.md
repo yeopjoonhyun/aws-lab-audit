@@ -15,7 +15,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 16개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 17개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -112,6 +112,14 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 ## 보고서와 종료 코드
 
 보고서에는 계정, 리전, `Project` 값과 조회 시각이 함께 기록되고, `compare`는 이 범위가 같은 보고서끼리만 비교합니다. 결과는 "새로 조회됨", "이 태그 범위에서 더 이상 조회되지 않음", "변경", "변경 없음"으로 나뉩니다.
+
+CI나 스크립트에서 비교 결과를 읽으려면 `--json`을 사용하세요. 표준 출력에 입력 보고서 버전(`report_schema_version`), 점검 범위(`scope`), 리소스 유형별 비교 결과(`changes`)가 담긴 JSON을 출력합니다. 종료 코드 `2`나 `3`인 경우에도 비교 결과를 읽을 수 있습니다.
+
+```sh
+uv run aws-lab-audit compare --json examples/before.json examples/after.json
+```
+
+비교가 가능한 유형은 `status: "ok"`와 `added`, `no_longer_visible`, `changed`, `unchanged` 목록을 가집니다. 비교 불가 유형은 `status: "unknown"`과 양쪽 조회 결과(`before`, `after`)를 표시합니다.
 
 보고서 형식은 버전 3입니다. 예전 보고서도 같은 버전끼리는 계속 비교할 수 있고, 버전이 다른 보고서끼리는 비교를 거부합니다.
 

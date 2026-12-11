@@ -101,6 +101,10 @@ def _argument_parser():
     compare_parser.add_argument("before", type=Path, help="이전 JSON 보고서")
     compare_parser.add_argument("after", type=Path, help="이후 JSON 보고서")
     compare_parser.add_argument(
+        "--json", dest="json_output", action="store_true",
+        help="비교 결과를 표준 출력에 JSON으로 표시",
+    )
+    compare_parser.add_argument(
         "--fail-on-review", action="store_true",
         help="비교 완료 후 이후 보고서에 점검 대상이 있으면 종료 코드 3 반환",
     )
@@ -121,7 +125,15 @@ def main(argv=None):
         else:
             before, snapshot = _read(args.before), _read(args.after)
             results = compare(before, snapshot)
-            _show_comparison(before, results)
+            if args.json_output:
+                report = {
+                    "report_schema_version": before["schema_version"],
+                    "scope": before["scope"],
+                    "changes": results,
+                }
+                print(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2))
+            else:
+                _show_comparison(before, results)
         if any(result["status"] == "unknown" for result in results.values()):
             return 2
         if args.fail_on_review and any(

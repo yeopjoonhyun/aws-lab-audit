@@ -288,6 +288,31 @@ class CompareTest(unittest.TestCase):
                     )
                     self.assertIn("AWS 정리 전후 비교", output.getvalue())
 
+    def test_json_comparison_returns_structured_results_for_each_exit_code(self):
+        incomplete = deepcopy(self.after)
+        incomplete["scans"]["eip"] = {
+            "status": "unknown", "error": "AccessDenied", "resources": [],
+        }
+        cases = (
+            ("cleaned", self.after, 0),
+            ("review remains", self.before, 3),
+            ("incomplete lookup", incomplete, 2),
+        )
+        before_path = EXAMPLES / "before.json"
+        with TemporaryDirectory() as directory:
+            after_path = Path(directory) / "after.json"
+            for name, report, expected in cases:
+                with self.subTest(name=name), redirect_stdout(StringIO()) as output:
+                    after_path.write_text(json.dumps(report), encoding="utf-8")
+                    self.assertEqual(main([
+                        "compare", "--json", "--fail-on-review", str(before_path), str(after_path),
+                    ]), expected)
+                    self.assertEqual(json.loads(output.getvalue()), {
+                        "report_schema_version": self.before["schema_version"],
+                        "scope": self.before["scope"],
+                        "changes": compare(self.before, report),
+                    })
+
     def test_only_reports_disappearance_and_retention_in_selected_scope(self):
         result = compare(self.before, self.after)
         self.assertEqual([r["id"] for r in result["ebs"]["no_longer_visible"]], ["vol-demo-unused"])
