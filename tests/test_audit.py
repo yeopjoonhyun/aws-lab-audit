@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import boto3
+from botocore.exceptions import EndpointConnectionError
 from botocore.stub import Stubber
 
 from aws_lab_audit.audit import compare, scan
@@ -108,6 +109,17 @@ class HandlerTest(unittest.TestCase):
                 lambda_handler({}, None)
         session.assert_not_called()
 
+    @patch.dict("os.environ", AUDIT_REGION=REGION, AUDIT_PROJECT=PROJECT)
+    @patch("aws_lab_audit.handler.boto3.Session")
+    def test_identity_outage_stops_before_ec2(self, session):
+        client = session.return_value.client
+        client.return_value.get_caller_identity.side_effect = EndpointConnectionError(
+            endpoint_url="https://sts.example.invalid",
+        )
+        with self.assertRaises(EndpointConnectionError):
+            lambda_handler({}, None)
+        client.assert_called_once_with("sts", region_name=REGION)
+
 
 class ScanTest(unittest.TestCase):
     def setUp(self):
@@ -133,6 +145,42 @@ class ScanTest(unittest.TestCase):
             return {"sts": self.sts.client, "ec2": self.ec2.client}[service_name]
 
         self.session.client.side_effect = client
+
+    @patch.dict("os.environ", AUDIT_REGION=REGION, AUDIT_PROJECT=PROJECT)
+    def test_recovery_does_not_invent_an_eip_change(self):
+        # A complete baseline, a failed lookup, then the same address seen again.
+        for _ in range(2):
+            self.sts.add_response("get_caller_identity", {"Account": "000000000000"}, {})
+        address = {"AllocationId": "eipalloc-demo", "Tags": tags()}
+        for failed in (False, True, False):
+            self.ec2.add_response("describe_volumes", {"Volumes": []}, {"Filters": FILTERS})
+            if failed:
+                self.ec2.add_client_error(
+                    "describe_addresses", service_error_code="AccessDenied",
+                    expected_params={"Filters": FILTERS},
+                )
+            else:
+                self.ec2.add_response(
+                    "describe_addresses", {"Addresses": [address]}, {"Filters": FILTERS},
+                )
+            self.ec2.add_response("describe_nat_gateways", {"NatGateways": []}, {"Filter": NAT_FILTER})
+            self.ec2.add_response("describe_images", {"Images": []}, {"Owners": ["self"]})
+            self.ec2.add_response(
+                "describe_snapshots", {"Snapshots": []}, {"OwnerIds": ["self"], "Filters": FILTERS},
+            )
+
+        with patch("boto3.Session", return_value=self.session):
+            baseline, outage, recovered = [lambda_handler({}, None) for _ in range(3)]
+        for before, after in ((baseline, outage), (outage, recovered)):
+            change = compare(before, after)["eip"]
+            self.assertEqual(change["status"], "unknown")
+            self.assertNotIn("added", change)
+            self.assertNotIn("no_longer_visible", change)
+        result = compare(baseline, recovered)["eip"]
+        self.assertEqual(result["added"], [])
+        self.assertEqual(result["no_longer_visible"], [])
+        self.assertEqual([r["id"] for r in result["unchanged"]], ["eipalloc-demo"])
+        self.assertEqual(result["unchanged"][0]["status"], "review")
 
     def test_lambda_matches_cli_when_one_lookup_fails(self):
         # Both entry points consume the same simulated EC2 responses.
