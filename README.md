@@ -183,15 +183,16 @@ botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, �
 
 공개 wheel을 설치해 잘린 JSON은 파일 경로와 줄·열을, 지원하지 않는 버전은 어느 쪽 보고서가 잘못됐는지 표시하고 모두 종료 코드 `1`을 반환하는지 확인했습니다. 모의 쓰기 오류 테스트에서는 불완전한 파일이 삭제되어 같은 경로로 재시도할 수 있었고, 이미 저장된 보고서는 보존됐습니다.
 
-2026-12-12에는 같은 실습 저장소에서 `compare --json --fail-on-review`를 실행했습니다. 샘플 두 종류와 기존 AWS 점검 보고서를 사용했으며, 새 AWS 리소스 생성 없이 세 가지 경우를 검증했습니다. [v0.4.0 릴리스](https://github.com/yeopjoonhyun/aws-lab-audit/releases/tag/v0.4.0)
+2026-12-12에는 같은 실습 저장소에서 `compare --json --fail-on-review`를 실행했습니다. 샘플 보고서와 기존 AWS 점검 보고서를 사용해 새 AWS 리소스 생성 없이 네 가지 경우를 검증했습니다. [v0.4.0 릴리스](https://github.com/yeopjoonhyun/aws-lab-audit/releases/tag/v0.4.0)
 
 | 비교 입력 | 종료 코드 | 내려받은 `compare.json`에서 확인한 내용 |
 | --- | --- | --- |
 | 정리 전후 샘플 | `0` | 샘플 EBS 볼륨이 `changes.ebs.no_longer_visible`에 기록됨 |
 | 점검 대상이 남은 샘플을 양쪽 입력으로 사용 | `3` | 기존 EBS 볼륨이 `changes.ebs.unchanged`에 `review` 상태로 기록됨 |
+| 정리 후 Elastic IP 조회 실패를 모의한 샘플 | `2` | `changes.eip.status`는 `unknown`, `before`는 `ok`, `after`는 `AccessDenied`로 기록됨 |
 | 기존 AWS 점검 보고서를 양쪽 입력으로 사용 | `0` | 모든 리소스 유형의 비교 상태가 `ok`이며 비교 목록이 모두 비어 있음 |
 
-세 실행 모두 스키마 버전 `3`과 점검 범위가 담긴 `compare.json`을 생성했습니다. 종료 코드 `3`으로 작업이 실패한 경우에도 `aws-lab-audit-comparison` 아티팩트가 업로드됐으며, 보관 기간은 7일입니다.
+네 실행 모두 스키마 버전 `3`과 점검 범위가 담긴 `compare.json`을 생성했습니다. 종료 코드 `2`와 `3`으로 작업이 실패한 경우에도 `aws-lab-audit-comparison` 아티팩트가 업로드됐으며, 보관 기간은 7일입니다.
 
 ## 저장소 구조
 
