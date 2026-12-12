@@ -313,6 +313,25 @@ class CompareTest(unittest.TestCase):
                         "changes": compare(self.before, report),
                     })
 
+    def test_partial_lookup_preserves_review_and_completed_comparisons(self):
+        with redirect_stdout(StringIO()) as output:
+            code = main([
+                "compare", "--json", "--fail-on-review",
+                str(EXAMPLES / "before.json"), str(EXAMPLES / "partial.json"),
+            ])
+        self.assertEqual(code, 2)
+        changes = json.loads(output.getvalue())["changes"]
+        self.assertEqual(changes["eip"], {
+            "status": "unknown", "before": "ok", "after": "AccessDenied",
+        })
+        reviews = [
+            row["id"] for row in changes["ebs"]["unchanged"] if row["status"] == "review"
+        ]
+        self.assertEqual(reviews, ["vol-demo-unused"])
+        self.assertEqual(
+            [row["id"] for row in changes["nat"]["no_longer_visible"]], ["nat-demo-unused"],
+        )
+
     def test_only_reports_disappearance_and_retention_in_selected_scope(self):
         result = compare(self.before, self.after)
         self.assertEqual([r["id"] for r in result["ebs"]["no_longer_visible"]], ["vol-demo-unused"])

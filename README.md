@@ -17,7 +17,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 17개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 18개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -112,6 +112,8 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
 점검이 코드 `2`나 `3`으로 실패해도 보고서 파일이 있으면 실행 결과의 **Artifacts**에서 내려받을 수 있습니다. JSON에 실제 계정 번호와 리소스 ID가 들어가므로 비공개 저장소에서 이 예제를 사용하세요. [GitHub Actions 상태 검사 함수](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions) · [보고서 업로드 동작](https://github.com/actions/upload-artifact/tree/v7.0.2)
 
 ## 보고서와 종료 코드
+
+[점검 결과별 인수 조건과 재현 방법](docs/acceptance.md)
 
 보고서에는 계정, 리전, `Project` 값과 조회 시각이 함께 기록되고, `compare`는 이 범위가 같은 보고서끼리만 비교합니다. 결과는 "새로 조회됨", "이 태그 범위에서 더 이상 조회되지 않음", "변경", "변경 없음"으로 나뉩니다.
 
