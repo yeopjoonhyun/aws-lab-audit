@@ -11,6 +11,7 @@ import boto3
 from botocore.stub import Stubber
 
 from aws_lab_audit.audit import compare, scan
+from aws_lab_audit.handler import lambda_handler
 from aws_lab_audit.cli import _read, main
 
 
@@ -92,6 +93,22 @@ class ScanExitCodeTest(unittest.TestCase):
                 self.assertEqual(_read(output), report)
 
 
+class HandlerTest(unittest.TestCase):
+    @patch("aws_lab_audit.handler.boto3.Session")
+    def test_disallows_request_scope_overrides(self, session):
+        for event in (None, [], {"project": "other"}, {"region": "other"}, {"account_id": "other"}):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                lambda_handler(event, None)
+        session.assert_not_called()
+
+    @patch("aws_lab_audit.handler.boto3.Session")
+    def test_requires_configured_scope(self, session):
+        for env in ({}, {"AUDIT_REGION": REGION}, {"AUDIT_REGION": " ", "AUDIT_PROJECT": PROJECT}):
+            with patch.dict("os.environ", env, clear=True), self.assertRaises(RuntimeError):
+                lambda_handler({}, None)
+        session.assert_not_called()
+
+
 class ScanTest(unittest.TestCase):
     def setUp(self):
         session = boto3.Session(
@@ -116,6 +133,44 @@ class ScanTest(unittest.TestCase):
             return {"sts": self.sts.client, "ec2": self.ec2.client}[service_name]
 
         self.session.client.side_effect = client
+
+    def test_lambda_matches_cli_when_one_lookup_fails(self):
+        # Both entry points consume the same simulated EC2 responses.
+        self.sts.add_response("get_caller_identity", {"Account": "000000000000"}, {})
+        for _ in range(2):
+            self.ec2.add_response(
+                "describe_volumes",
+                {"Volumes": [{"VolumeId": "vol-a", "State": "available", "Tags": tags()}]},
+                {"Filters": FILTERS},
+            )
+            self.ec2.add_client_error(
+                "describe_addresses", service_error_code="AccessDenied",
+                expected_params={"Filters": FILTERS},
+            )
+            self.ec2.add_response("describe_nat_gateways", {"NatGateways": []}, {"Filter": NAT_FILTER})
+            self.ec2.add_response("describe_images", {"Images": []}, {"Owners": ["self"]})
+            self.ec2.add_response(
+                "describe_snapshots", {"Snapshots": []}, {"OwnerIds": ["self"], "Filters": FILTERS},
+            )
+
+        with TemporaryDirectory() as directory, patch("boto3.Session", return_value=self.session):
+            path = Path(directory) / "cli.json"
+            with redirect_stdout(StringIO()):
+                code = main(["scan", "--region", REGION, "--project", PROJECT,
+                             "--output", str(path), "--fail-on-review"])
+            self.assertEqual(code, 2)
+            cli = _read(path)
+            with patch.dict("os.environ", AUDIT_REGION=REGION, AUDIT_PROJECT=PROJECT):
+                result = json.loads(json.dumps(lambda_handler({}, None)))
+
+        self.assertEqual(result.keys(), cli.keys())
+        for field in ("scope", "schema_version", "scans"):
+            self.assertEqual(result[field], cli[field])
+        self.assertEqual(result["scans"]["ebs"]["resources"][0]["status"], "review")
+        self.assertEqual(result["scans"]["eip"], {
+            "status": "unknown", "error": "AccessDenied", "resources": [],
+        })
+        self.assertEqual(result["scans"]["nat"], {"status": "ok", "resources": []})
 
     def test_scans_all_volume_pages_and_classifies_resources(self):
         self.ec2.add_response(
