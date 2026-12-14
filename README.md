@@ -6,6 +6,8 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 
 [서버리스 확장 2주 계획과 설계 결정](docs/roadmap.md) · [Lambda 호출 규약과 로컬 검증](docs/serverless.md) · [점검 결과의 신뢰 기준](docs/adr/0001-scan-completeness.md) · [모의 장애와 복구](docs/recovery-drill.md)
 
+[DynamoDB 설계와 Terraform 검증](docs/history.md) · [실행 방식별 월비용 추정](docs/cost.md)
+
 ![AWS Lab Audit 아키텍처. 로컬 CLI가 AWS STS로 계정을 확인하고 EC2 API로 리소스를 조회합니다. CLI가 응답을 판정해 정리 전후 JSON을 저장하고 compare가 두 보고서를 로컬에서 비교합니다.](docs/architecture.png)
 
 ## 한눈에 보기
