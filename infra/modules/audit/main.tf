@@ -90,6 +90,10 @@ data "archive_file" "scan" {
     content  = file("${path.module}/../../../src/aws_lab_audit/audit.py")
   }
   source {
+    filename = "aws_lab_audit/history.py"
+    content  = file("${path.module}/../../../src/aws_lab_audit/history.py")
+  }
+  source {
     filename = "aws_lab_audit/handler.py"
     content  = file("${path.module}/../../../src/aws_lab_audit/handler.py")
   }

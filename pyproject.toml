@@ -12,3 +12,8 @@ dependencies = ["boto3>=1.40,<2"]
 
 [project.scripts]
 aws-lab-audit = "aws_lab_audit.cli:main"
+
+[dependency-groups]
+dev = [
+    "moto[dynamodb]>=5,<6",
+]

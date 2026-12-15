@@ -58,7 +58,7 @@ def check(stage, workspace):
             assert change["after"]["environment"][0]["variables"]["AUDIT_TABLE"] == prefix + "-history"
     assert not names, names
     with zipfile.ZipFile(root / f"{prefix}.zip") as package:
-        for filename in ("__init__.py", "audit.py", "handler.py"):
+        for filename in ("__init__.py", "audit.py", "handler.py", "history.py"):
             path = "aws_lab_audit/" + filename
             assert package.read(path) == (workspace / "src" / path).read_bytes()
     print(f"{stage}: separate state, 5 expected creates, own table, ZIP contents verified")

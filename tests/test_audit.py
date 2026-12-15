@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
@@ -95,6 +96,10 @@ class ScanExitCodeTest(unittest.TestCase):
 
 
 class HandlerTest(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ))
+        os.environ.pop("AUDIT_TABLE", None)
+
     @patch("aws_lab_audit.handler.boto3.Session")
     def test_disallows_request_scope_overrides(self, session):
         for event in (None, [], {"project": "other"}, {"region": "other"}, {"account_id": "other"}):
@@ -123,6 +128,8 @@ class HandlerTest(unittest.TestCase):
 
 class ScanTest(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.dict(os.environ))
+        os.environ.pop("AUDIT_TABLE", None)
         session = boto3.Session(
             aws_access_key_id="test-access",
             aws_secret_access_key="test-secret",

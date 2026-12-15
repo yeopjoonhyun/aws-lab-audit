@@ -12,7 +12,7 @@ flowchart LR
   subgraph target["목표 · 운영 환경"]
     operator["운영자 브라우저"] --> auth["인증 및 접근 권한 확인"]
     auth -->|허용된 요청만 전달| api["API 어댑터"]
-    api -->|빈 객체로 호출| fn["Lambda · scan"]
+    api -->|실행 ID 전달| fn["Lambda · scan"]
     fn -->|실행 역할로 조회| cloud["STS · EC2"]
     fn -->|결과 저장| db["전용 DynamoDB 테이블"]
     api -->|이력 조회와 비교| db
@@ -24,7 +24,7 @@ flowchart LR
 
 ## 현재 구현한 내부 호출
 
-- 진입점은 `aws_lab_audit.handler.lambda_handler`다. 직접 호출의 입력은 빈 JSON 객체 `{}` 하나다. HTTP 이벤트를 그대로 전달하면 거부한다.
+- 진입점은 `aws_lab_audit.handler.lambda_handler`다. Terraform처럼 `AUDIT_TABLE`을 설정하면 내부 입력은 `{"run":"<실행 ID>"}`다. 호출자는 [new_run()으로 발급한 ID](history.md#저장과-조회-검증)를 재시도마다 재사용한다. 테이블 환경 변수가 없을 때만 `{}`로 저장 없이 점검한다. HTTP 이벤트를 그대로 전달하면 거부한다.
 - 예시 설정은 `AUDIT_REGION=ap-southeast-2`, `AUDIT_PROJECT=demo`다. 두 값 중 하나라도 없거나 공백뿐이면 AWS 호출 전에 `RuntimeError`로 중단한다.
 - `{"project":"other"}`, `{"region":"other"}`, 배열, null 등은 AWS 호출 전에 `ValueError`로 거부한다.
 - 반환값은 CLI가 저장하는 스키마 3 보고서다. [전체 조회 성공](../examples/after.json)과 [일부 조회 실패](../examples/partial.json) 예시에서 scope, scanned_at, scans를 확인할 수 있다. 실행 시각은 호출마다 달라질 수 있다.
@@ -41,7 +41,7 @@ flowchart LR
 | 배포 설정 오류 | 500 · CONFIGURATION_ERROR |
 | 계정 확인 실패 | 502 · IDENTITY_LOOKUP_FAILED |
 
-HTTP 처리, 인증, 저장은 후속 작업이다. 현재 함수에는 공개 엔드포인트를 연결하지 않는다.
+HTTP 처리, 인증, 조회용 역할 연결은 후속 작업이다. 현재 함수에는 공개 엔드포인트를 연결하지 않는다.
 
 ## 로컬 검증
 

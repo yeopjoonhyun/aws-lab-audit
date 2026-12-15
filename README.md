@@ -19,7 +19,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 23개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 30개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -205,6 +205,7 @@ botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, �
 ```text
 src/aws_lab_audit/
   audit.py        조회, 판정, 보고서 검사, 전후 비교
+  history.py      DynamoDB 실행 이력 저장 및 조회
   handler.py      Lambda 점검 진입점 (로컬 검증)
   cli.py          scan · compare 명령, 출력, 종료 코드
 tests/            모의 AWS 테스트
