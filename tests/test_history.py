@@ -1,13 +1,16 @@
 import json
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
 import boto3
 from moto import mock_aws
 
+from aws_lab_audit.cli import main
 from aws_lab_audit.handler import lambda_handler
-from aws_lab_audit.history import get_report, new_run, recent_runs, save_report
+from aws_lab_audit.history import compare_runs, get_report, new_run, recent_runs, save_report
 
 TABLE = "audit-history"
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -26,6 +29,59 @@ class HistoryTest(unittest.TestCase):
             AttributeDefinitions=[{"AttributeName": name, "AttributeType": "S"}
                                   for name in ("scope", "run")],
         )
+
+    def test_compare_runs_matches_cli_even_on_partial_failure(self):
+        base = EXAMPLES / "before.json"
+        first = new_run()
+        save_report(self.db, TABLE, first, json.loads(base.read_text()))
+        for filename, code in (("after.json", 0), ("before.json", 3), ("partial.json", 2)):
+            with self.subTest(filename=filename):
+                path = EXAMPLES / filename
+                second = new_run()
+                save_report(self.db, TABLE, second, json.loads(path.read_text()))
+                with redirect_stdout(StringIO()) as output:
+                    self.assertEqual(main([
+                        "compare", "--json", "--fail-on-review", str(base), str(path),
+                    ]), code)
+                result = compare_runs(self.db, TABLE, self.scope, first, second)
+                self.assertEqual(result, json.loads(output.getvalue()))
+
+    def test_compare_runs_does_not_follow_ids_into_other_scopes(self):
+        first = new_run()
+        save_report(self.db, TABLE, first, self.report)
+        for key in ("account_id", "region", "project"):
+            with self.subTest(key=key):
+                second = new_run()
+                other = {**self.scope, key: "other"}
+                save_report(self.db, TABLE, second, {**self.report, "scope": other})
+                with self.assertRaises(LookupError):
+                    compare_runs(self.db, TABLE, self.scope, first, second)
+
+    def test_compare_runs_rejects_report_with_mismatched_embedded_scope(self):
+        first, second = new_run(), new_run()
+        save_report(self.db, TABLE, first, self.report)
+        item = self.db.scan(TableName=TABLE)["Items"][0]
+        item["run"] = {"S": second}
+        item["report"] = {"S": json.dumps({
+            **self.report, "scope": {**self.scope, "project": "other"},
+        })}
+        self.db.put_item(TableName=TABLE, Item=item)
+        with self.assertRaisesRegex(ValueError, "Unexpected report scope"):
+            compare_runs(self.db, TABLE, self.scope, first, second)
+
+    def test_compare_runs_rejects_same_missing_or_expired_run(self):
+        first, second = new_run(), new_run()
+        save_report(self.db, TABLE, first, self.report)
+        with self.assertRaises(ValueError):
+            compare_runs(self.db, TABLE, self.scope, first, first)
+        with self.assertRaises(LookupError):
+            compare_runs(self.db, TABLE, self.scope, first, second)
+        item = self.db.scan(TableName=TABLE)["Items"][0]
+        item["run"] = {"S": second}
+        item["expires_at"] = {"N": "1"}
+        self.db.put_item(TableName=TABLE, Item=item)
+        with self.assertRaises(LookupError):
+            compare_runs(self.db, TABLE, self.scope, second, first)
 
     def test_empty_history(self):
         self.assertEqual(recent_runs(self.db, TABLE, self.scope), [])

@@ -10,7 +10,8 @@ flowchart LR
     cli <-->|읽기와 쓰기| disk["로컬 JSON"]
   end
   subgraph target["목표 · 운영 환경"]
-    operator["운영자 브라우저"] --> auth["인증 및 접근 권한 확인"]
+    operator["운영자 브라우저"] <-->|로그인| pool["Cognito"]
+    operator -->|액세스 토큰| auth["API Gateway HTTP API · JWT 확인"]
     auth -->|허용된 요청만 전달| api["API 어댑터"]
     api -->|실행 ID 전달| fn["Lambda · scan"]
     fn -->|실행 역할로 조회| cloud["STS · EC2"]
@@ -31,6 +32,8 @@ flowchart LR
 - 한 유형의 조회가 실패하면 그 유형에만 `unknown`과 오류 코드를 기록한다. 계정 확인 자체가 실패하면 호출이 실패하며 빈 보고서를 생성하지 않는다.
 
 ## 운영 API 초안
+
+[브라우저 인증 설계 결정](adr/0003-browser-access.md)에 경로별 접근 권한과 배포 검증 조건을 정리했다.
 
 예정된 `POST /scans`는 인증된 운영자의 `{}` 요청을 받아 위 보고서를 반환한다. 일부 유형을 확인하지 못해도 보고서가 있으면 HTTP 200으로 전달한다. 화면은 반드시 각 유형의 상태를 읽고 [인수 조건](acceptance.md)에 따라 조회 실패를 표시한다.
 

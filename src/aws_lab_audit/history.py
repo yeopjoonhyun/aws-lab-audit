@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
-from .audit import validate_report
+from .audit import compare, validate_report
 
 
 def new_run():
@@ -70,6 +70,24 @@ def get_report(client, table, scope, run):
     if not item or int(item["expires_at"]["N"]) <= datetime.now(timezone.utc).timestamp():
         return None
     return _read(item, scope, run)
+
+
+def compare_runs(client, table, scope, before_run, after_run):
+    """Compare two saved snapshots within one server-selected scope, in caller order."""
+    if before_run == after_run:
+        raise ValueError("Select two distinct runs")
+    reports = []
+    for run in (before_run, after_run):
+        report = get_report(client, table, scope, run)
+        if report is None:
+            raise LookupError("Run unavailable in this scope")
+        reports.append(report)
+    before, after = reports
+    return {
+        "report_schema_version": before["schema_version"],
+        "scope": before["scope"],
+        "changes": compare(before, after),
+    }
 
 
 def recent_runs(client, table, scope, limit=20):

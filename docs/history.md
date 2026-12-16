@@ -31,6 +31,18 @@ uv run --locked python -m unittest discover -s tests -p test_history.py -v
 
 [테스트](../tests/test_history.py)는 개발 의존성인 Moto로 임시 테이블을 만든다. 동일 ID로 부분 실패와 정상 결과를 차례로 저장해도 이력은 한 건이고 최초 결과가 유지된다. 빈 목록, 범위 분리, 만료된 첫 페이지, 크기 초과와 저장 실패도 검증한다.
 
+## 저장된 두 실행 비교
+
+`compare_runs(client, table, scope, before_run, after_run)`은 서버에서 정한 단일 범위로 두 보고서를 읽어 기존 compare에 전달한다. 선택한 순서대로 비교하며 결과의 report_schema_version, scope, changes는 CLI의 `compare --json`과 동일하다. 같은 실행 ID를 두 번 지정하면 ValueError가 발생한다.
+
+다른 범위에만 있는 실행, 만료되거나 존재하지 않는 실행에는 동일한 LookupError를 반환한다. 키와 본문의 범위가 다르거나 스키마 버전이 다르면 ValueError로 중단한다. 조회 실패한 유형은 unknown으로 남기고 나머지 유형은 비교한다.
+
+2026-12-16 모의 DynamoDB에서 정상·잔존·부분 실패 세 가지 CLI 결과와 대조했다. 아래 명령으로 비교 테스트만 실행할 수 있다.
+
+```sh
+uv run --locked python -m unittest discover -s tests -k test_compare_runs -v
+```
+
 ## 개발과 운영 분리
 
 [개발](../infra/dev/main.tf)과 [운영](../infra/prod/main.tf)은 공통 [모듈](../infra/modules/audit/main.tf)을 호출한다. 로컬 상태는 각 루트의 dev.tfstate와 prod.tfstate에 둔다. 함수, 역할, 정책, 로그 그룹, 테이블 이름에 각각 dev 또는 prod가 들어간다. 동일 계정 안에서 이름과 상태를 분리한 설계이며, 배포자 권한 분리와 원격 상태 잠금은 공동 배포 전 추가 검증이 필요하다.
