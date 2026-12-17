@@ -16,6 +16,7 @@ provider "aws" {
   skip_requesting_account_id = true
   skip_metadata_api_check = true
   skip_region_validation = true
+  allowed_account_ids = null
 }
 """
 
@@ -35,33 +36,39 @@ def check(stage, workspace):
 
     tf("init", "-input=false", "-lockfile=readonly", f"-plugin-dir={source}/.terraform/providers")
     tf("validate")
-    tf("plan", "-input=false", "-refresh=false", "-var=project=demo", "-out=check.tfplan")
+    extra = "account_id=000000000000" if stage == "dev" else "origin=https://demo.example.org"
+    tf("plan", "-var=" + extra, "-input=false", "-refresh=false", "-var=project=demo", "-out=check.tfplan")
     plan = json.loads(tf("show", "-json", "check.tfplan"))
     state = json.loads((root / ".terraform/terraform.tfstate").read_text())
     assert state["backend"]["config"]["path"] == f"{stage}.tfstate"
     prefix = f"aws-lab-audit-{stage}"
-    names = {
-        "aws_lambda_function": ("function_name", prefix),
-        "aws_dynamodb_table": ("name", prefix + "-history"),
-        "aws_cloudwatch_log_group": ("name", "/aws/lambda/" + prefix),
-        "aws_iam_role": ("name", prefix + "-scan"),
-        "aws_iam_role_policy": ("name", prefix + "-access"),
-    }
+    managed = {}
     for resource in plan["resource_changes"]:
-        if resource["mode"] != "managed":
-            continue
-        field, expected = names.pop(resource["type"])
-        change = resource["change"]
-        assert change["actions"] == ["create"]
-        assert change["after"][field] == expected
-        if resource["type"] == "aws_lambda_function":
-            assert change["after"]["environment"][0]["variables"]["AUDIT_TABLE"] == prefix + "-history"
-    assert not names, names
+        if resource["mode"] == "managed":
+            change = resource["change"]
+            assert change["actions"] == ["create"]
+            managed[resource["address"]] = change["after"]
+    expected = 25 if stage == "dev" else 23
+    assert len(managed) == expected
+    opposite = "prod" if stage == "dev" else "dev"
+    assert "aws-lab-audit-" + opposite not in json.dumps(managed)
+    assert ("aws_iam_role.deploy" in managed) == (stage == "dev")
+    assert managed["module.audit.aws_dynamodb_table.history"]["name"] == prefix + "-history"
+    for unit, suffix in (("scan", ""), ("api", "-api")):
+        fn = managed["module.audit.aws_lambda_function." + unit]
+        assert fn["function_name"] == prefix + suffix
+        assert fn["environment"][0]["variables"]["AUDIT_TABLE"] == prefix + "-history"
+        assert managed["module.audit.aws_iam_role." + unit]["name"] == prefix + "-" + unit
+        assert managed["module.audit.aws_cloudwatch_log_group." + unit]["name"] == "/aws/lambda/" + prefix + suffix
+    for route in ("GET /runs", "GET /runs/{run}", "POST /scans", "POST /comparisons"):
+        config = managed[f'module.audit.aws_apigatewayv2_route.audit["{route}"]']
+        assert config["authorization_type"] == "JWT"
+        assert config["authorization_scopes"] == ["audit/scan" if route == "POST /scans" else "audit/read"]
     with zipfile.ZipFile(root / f"{prefix}.zip") as package:
-        for filename in ("__init__.py", "audit.py", "handler.py", "history.py"):
+        for filename in ("__init__.py", "audit.py", "handler.py", "history.py", "api.py"):
             path = "aws_lab_audit/" + filename
             assert package.read(path) == (workspace / "src" / path).read_bytes()
-    print(f"{stage}: separate state, 5 expected creates, own table, ZIP contents verified")
+    print(f"{stage}: separate state, {expected} expected creates, own table, ZIP contents verified")
 
 
 if __name__ == "__main__":

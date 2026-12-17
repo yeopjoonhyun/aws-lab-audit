@@ -1,0 +1,58 @@
+name: Deploy dev
+on: workflow_dispatch
+permissions: {}
+concurrency: aws-lab-audit-dev
+
+jobs:
+  denied:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Require STS AccessDenied outside the dev environment
+        env:
+          ROLE: ${{ secrets.AUDIT_DEV_ROLE }}
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" | jq -er .value)
+          echo "::add-mask::$token"
+          if aws sts assume-role-with-web-identity --region ap-southeast-2 \
+            --role-arn "$ROLE" --role-session-name audit-denied \
+            --web-identity-token "$token" --duration-seconds 900 > /dev/null 2> "$RUNNER_TEMP/error"; then
+            echo "Unexpected access outside dev"
+            exit 1
+          fi
+          grep -Fq '(AccessDenied)' "$RUNNER_TEMP/error"
+          echo "STS denied the main branch subject without dev"
+
+  deploy:
+    needs: denied
+    environment: dev
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AUDIT_DEV_ROLE }}
+          aws-region: ap-southeast-2
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+      - name: Deploy and verify both dev functions
+        working-directory: src
+        run: |
+          set -euo pipefail
+          zip -q ../audit.zip aws_lab_audit/{__init__,audit,api,handler,history}.py
+          digest=$(openssl dgst -sha256 -binary ../audit.zip | openssl base64 -A)
+          for fn in aws-lab-audit-dev aws-lab-audit-dev-api; do
+            aws lambda update-function-code --function-name "$fn" --zip-file fileb://../audit.zip --query LastUpdateStatus
+            aws lambda wait function-updated-v2 --function-name "$fn"
+            test "$(aws lambda get-function-configuration --function-name "$fn" --query CodeSha256 --output text)" = "$digest"
+            echo "$fn code hash verified"
+          done

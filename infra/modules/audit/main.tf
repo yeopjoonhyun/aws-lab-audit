@@ -82,6 +82,10 @@ data "archive_file" "scan" {
   type        = "zip"
   output_path = "${path.root}/${local.name}.zip"
   source {
+    filename = "aws_lab_audit/api.py"
+    content  = file("${path.module}/../../../src/aws_lab_audit/api.py")
+  }
+  source {
     filename = "aws_lab_audit/__init__.py"
     content  = file("${path.module}/../../../src/aws_lab_audit/__init__.py")
   }

@@ -20,6 +20,7 @@ provider "aws" {
 }
 
 module "audit" {
+  origin      = var.origin
   source      = "../modules/audit"
   environment = "prod"
   project     = var.project
@@ -31,5 +32,13 @@ variable "project" {
   validation {
     condition     = length(trimspace(var.project)) > 0
     error_message = "Project must not be empty."
+  }
+}
+
+variable "origin" {
+  type = string
+  validation {
+    condition     = can(regex("^https://[a-zA-Z0-9.-]+$", var.origin))
+    error_message = "Supply an HTTPS origin without a trailing slash."
   }
 }

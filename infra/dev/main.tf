@@ -16,10 +16,12 @@ terraform {
 }
 
 provider "aws" {
-  region = "ap-southeast-2"
+  allowed_account_ids = [var.account_id]
+  region              = "ap-southeast-2"
 }
 
 module "audit" {
+  origin      = "http://localhost:5173"
   source      = "../modules/audit"
   environment = "dev"
   project     = var.project
