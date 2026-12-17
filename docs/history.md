@@ -23,7 +23,7 @@
 
 [history.py](../src/aws_lab_audit/history.py)의 `new_run()`을 최초 호출 전에 한 번 실행한다. 내부 호출자는 재시도할 때 같은 ID를 전달한다. 다시 점검하더라도 조건부 쓰기 충돌 시 최초 저장된 보고서를 반환한다. 최초 결과가 부분 실패여도 마찬가지다. 복구 후 새 상태를 기록하려면 새 ID를 발급한다. 테이블 오류는 호출자에게 전달한다.
 
-조회 측은 신뢰할 수 있는 계정과 배포 설정으로 scope를 구성한다. `recent_runs(client, table, scope, limit=20)`은 최근 실행 ID 목록을 반환한다. `get_report(client, table, scope, run)`은 보고서를 검증하며 미존재 및 만료 시 None을 반환한다. 두 함수를 HTTP로 노출하는 작업은 남아 있다.
+조회 측은 신뢰할 수 있는 계정과 배포 설정으로 scope를 구성한다. `recent_runs(client, table, scope, limit=20)`은 최근 실행 ID 목록을 반환한다. `get_report(client, table, scope, run)`은 보고서를 검증하며 미존재 및 만료 시 None을 반환한다. 두 함수는 [개발 API](dev-deployment.md)에 연결했다.
 
 ```sh
 uv run --locked python -m unittest discover -s tests -p test_history.py -v
@@ -47,7 +47,7 @@ uv run --locked python -m unittest discover -s tests -k test_compare_runs -v
 
 [개발](../infra/dev/main.tf)과 [운영](../infra/prod/main.tf)은 공통 [모듈](../infra/modules/audit/main.tf)을 호출한다. 로컬 상태는 각 루트의 dev.tfstate와 prod.tfstate에 둔다. 함수, 역할, 정책, 로그 그룹, 테이블 이름에 각각 dev 또는 prod가 들어간다. 동일 계정 안에서 이름과 상태를 분리한 설계이며, 배포자 권한 분리와 원격 상태 잠금은 공동 배포 전 추가 검증이 필요하다.
 
-실행 역할은 시드니 EC2 조회 5종, 해당 환경 테이블 PutItem, 해당 로그 그룹 스트림 생성과 기록을 허용한다. 조회용 Query와 GetItem은 점검 역할에 부여하지 않는다. 함수 ZIP은 패키지 초기화 코드와 audit.py, handler.py, history.py를 포함하고 [Python 런타임의 Boto3](https://docs.aws.amazon.com/lambda/latest/dg/python-package.html)를 사용한다. 배포 시 런타임 SDK 호환성을 확인한다.
+실행 역할은 시드니 EC2 조회 5종, 해당 환경 테이블 PutItem, 해당 로그 그룹 스트림 생성과 기록을 허용한다. 조회용 Query와 GetItem은 점검 역할에 부여하지 않는다. 함수 ZIP은 패키지 초기화 코드와 audit.py, handler.py, history.py, api.py를 포함하고 [Python 런타임의 Boto3](https://docs.aws.amazon.com/lambda/latest/dg/python-package.html)를 사용한다. 배포 시 런타임 SDK 호환성을 확인한다.
 
 ## 재현과 철거
 
@@ -60,6 +60,6 @@ terraform -chdir=infra/prod init -lockfile=readonly
 python3 infra/check_plans.py
 ```
 
-2026-12-15 Terraform 1.17.1에서 양쪽 validate 통과. 환경마다 생성 5개, 변경·삭제 0개를 확인했다. 개발 계획에는 운영 리소스가 없었다. ZIP 내부의 네 파일을 원본과 바이트 단위로 대조했다. 실제 배포는 수행하지 않았다.
+2026-12-17 빈 상태의 개발 계획 25개, 운영 계획 23개를 검사했다. ZIP 내부의 다섯 파일을 원본과 대조하고 개발 환경만 배포했다.
 
 배포한 환경을 철거할 때는 먼저 계정과 리전, 해당 루트의 상태 목록을 대조한다. 필요한 보고서를 보존한 뒤 같은 Project 입력으로 해당 루트에서 `terraform plan -destroy`를 검토한다. 대상 외 리소스가 없고 데이터 삭제를 승인한 경우에만 저장한 철거 계획을 적용한다. 이후 해당 환경의 상태 목록과 실제 함수·역할·정책·테이블·로그 그룹을 각각 확인한다. 기존 실습 리소스는 별도 수명 주기로 관리한다.

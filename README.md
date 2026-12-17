@@ -6,7 +6,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 
 [서버리스 확장 2주 계획과 설계 결정](docs/roadmap.md) · [Lambda 호출 규약과 로컬 검증](docs/serverless.md) · [점검 결과의 신뢰 기준](docs/adr/0001-scan-completeness.md) · [모의 장애와 복구](docs/recovery-drill.md)
 
-[DynamoDB 설계와 Terraform 검증](docs/history.md) · [실행 방식별 월비용 추정](docs/cost.md) · [운영자 인증 설계](docs/adr/0003-browser-access.md)
+[DynamoDB 설계와 Terraform 검증](docs/history.md) · [실행 방식별 월비용 추정](docs/cost.md) · [운영자 인증 설계](docs/adr/0003-browser-access.md) · [개발 API 배포와 권한 검증](docs/dev-deployment.md)
 
 ![AWS Lab Audit 아키텍처. 로컬 CLI가 AWS STS로 계정을 확인하고 EC2 API로 리소스를 조회합니다. CLI가 응답을 판정해 정리 전후 JSON을 저장하고 compare가 두 보고서를 로컬에서 비교합니다.](docs/architecture.png)
 
@@ -19,7 +19,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 34개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 39개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
@@ -206,7 +206,8 @@ botocore `Stubber`로 AWS 응답을 모의해 페이지 조회, 태그 범위, �
 src/aws_lab_audit/
   audit.py        조회, 판정, 보고서 검사, 전후 비교
   history.py      DynamoDB 실행 이력 저장 및 조회
-  handler.py      Lambda 점검 진입점 (로컬 검증)
+  handler.py      Lambda 점검 진입점
+  api.py          인증된 HTTP 요청 처리
   cli.py          scan · compare 명령, 출력, 종료 코드
 tests/            모의 AWS 테스트
 examples/         AWS 계정 없이 비교해 볼 샘플 보고서
