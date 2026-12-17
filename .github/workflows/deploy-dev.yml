@@ -52,7 +52,7 @@ jobs:
           digest=$(openssl dgst -sha256 -binary ../audit.zip | openssl base64 -A)
           for fn in aws-lab-audit-dev aws-lab-audit-dev-api; do
             aws lambda update-function-code --function-name "$fn" --zip-file fileb://../audit.zip --query LastUpdateStatus
-            aws lambda wait function-updated-v2 --function-name "$fn"
+            aws lambda wait function-updated --function-name "$fn"
             test "$(aws lambda get-function-configuration --function-name "$fn" --query CodeSha256 --output text)" = "$digest"
             echo "$fn code hash verified"
           done
