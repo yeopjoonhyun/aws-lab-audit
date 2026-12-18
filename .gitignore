@@ -11,3 +11,4 @@ reports/
 *.tfvars.json
 *.tfplan
 infra/*/*.zip
+dashboard/node_modules/

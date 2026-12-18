@@ -8,6 +8,8 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 
 [DynamoDB 설계와 Terraform 검증](docs/history.md) · [실행 방식별 월비용 추정](docs/cost.md) · [운영자 인증 설계](docs/adr/0003-browser-access.md) · [개발 API 배포와 권한 검증](docs/dev-deployment.md)
 
+[가상 데이터 대시보드 실행 방법](dashboard/README.md) · [점검 이력 비교 화면](docs/demo.png)
+
 ![AWS Lab Audit 아키텍처. 로컬 CLI가 AWS STS로 계정을 확인하고 EC2 API로 리소스를 조회합니다. CLI가 응답을 판정해 정리 전후 JSON을 저장하고 compare가 두 보고서를 로컬에서 비교합니다.](docs/architecture.png)
 
 ## 한눈에 보기
@@ -19,7 +21,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 39개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 41개, 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 

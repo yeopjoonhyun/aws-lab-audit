@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>점검 이력 비교 · AWS Lab Audit</title>
+<style>/*STYLE*/</style>
+<header><div class="wrap bar">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#4943cf"/><path d="m6 12 11-6 11 6-11 6zM6 17l11 6 11-6M6 22l11 6 11-6" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>
+<strong>AWS Lab Audit</strong><span class="demo">가상 데이터</span>
+<button id="reset">선택 초기화</button></div></header>
+<main class="wrap">
+<h1>점검 이력 비교</h1>
+<div class="meta"><b>demo</b><span>시드니 · ap-southeast-2</span><span>2026년 11월 27일 (KST)</span></div>
+<div class="layout">
+<aside>
+<h2>실행 이력</h2>
+<p>비교할 두 시점을 선택하세요.</p>
+<div id="timeline"></div>
+<p id="hint" role="status"></p>
+</aside>
+<section aria-label="점검 결과">
+<div class="summary" aria-live="polite" id="summary"></div>
+<div id="filters" aria-label="결과 필터"></div>
+<div id="rows"></div>
+<div class="note">‘범위에서 사라짐’은 이후 조회에서 보이지 않는다는 뜻입니다. 삭제 여부와 Project 태그 변경을 함께 확인하세요.</div>
+</section></div>
+</main>
+<script>const data = /*DATA*/;
+/*APP*/</script>
+</html>
