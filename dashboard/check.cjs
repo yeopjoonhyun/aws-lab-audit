@@ -1,6 +1,8 @@
 const {mkdirSync}=require('node:fs');
 const {pathToFileURL}=require('node:url');
-const output='reports/dashboard';
+const remote = process.env.DEMO_URL;
+const target = remote ? new URL(remote).href : pathToFileURL('dist/demo/index.html').href;
+const output = remote ? 'reports/dashboard-amplify' : 'reports/dashboard';
 mkdirSync(output,{recursive:true});
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
 (async()=>{
@@ -9,8 +11,12 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  for(const width of [1340,390,320,1024]){
  const page=await browser.newPage({viewport:{width,height:950}});
  const errors=[];
- page.on('request', req=>{if(!req.url().startsWith('file:')) errors.push(req.url())}); page.on('pageerror',e=>errors.push(e.message));
- await page.goto(pathToFileURL('dist/demo/index.html').href);
+ page.on('request', req=>{if(req.url()!==target) errors.push(req.url())}); page.on('pageerror',e=>errors.push(e.message));
+ const response = await page.goto(target);
+ if(remote) {
+   assert.equal(response.status(), 200);
+   assert.deepEqual(await response.body(), require('node:fs').readFileSync('dist/demo/index.html'));
+ }
  const count=async selector=>page.locator(selector).count();
  const click=selector=>page.locator(selector).click();
  await page.screenshot({path:output+'/'+width+'.png',fullPage:true});

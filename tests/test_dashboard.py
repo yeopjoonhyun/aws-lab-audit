@@ -1,6 +1,10 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from zipfile import ZipFile
 
-from dashboard.build import demo
+from dashboard.build import build, check_public, demo
 
 
 class DashboardTest(unittest.TestCase):
@@ -18,3 +22,25 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(eip["status"], "unknown")
             self.assertNotIn("no_longer_visible", eip)
         self.assertEqual(len(pairs["0-3"]["eip"]["no_longer_visible"]), 1)
+
+    def test_only_standalone_page_is_published(self):
+        with TemporaryDirectory() as folder:
+            destination = Path(folder)
+            (destination / "demo").mkdir()
+            (destination / "demo" / "private.json").write_text("not public")
+            out, archive = build(destination)
+            with ZipFile(archive) as bundle:
+                self.assertEqual(bundle.namelist(), ["index.html"])
+                self.assertEqual(bundle.read("index.html"), out.read_bytes())
+
+    def test_unreviewed_fixture_is_rejected(self):
+        with patch.object(Path, "read_text", return_value='{"scope": {}}'):
+            with self.assertRaisesRegex(ValueError, "Unreviewed"):
+                demo()
+
+    def test_public_page_rejects_non_demo_identifiers(self):
+        check_public("000000000000")
+        for sample in ("123456789012", "arn:aws:lambda", "example.execute-api.local.amazonaws.com",
+                       "X-Amz-Signature", "AKIA" + "X" * 16, "/Users/example"):
+            with self.subTest(sample=sample), self.assertRaises(ValueError):
+                check_public(sample)
