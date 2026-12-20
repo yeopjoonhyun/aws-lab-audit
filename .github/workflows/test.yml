@@ -26,3 +26,12 @@ jobs:
       - run: uv run aws-lab-audit compare docs/evidence/nat/before.json docs/evidence/nat/after.json | diff - docs/evidence/nat/compare.txt
       - run: uv run aws-lab-audit compare docs/evidence/snapshot/before.json docs/evidence/snapshot/after.json | diff - docs/evidence/snapshot/compare.txt
       - run: uv run aws-lab-audit compare docs/evidence/snapshot/after.json docs/evidence/snapshot/deregistered.json | diff - docs/evidence/snapshot/compare-deregistered.txt
+      - name: Check the operator UI with synthetic responses
+        if: matrix.python-version == '3.13'
+        run: |
+          npm ci --prefix dashboard --ignore-scripts
+          python dashboard/operator/serve.py --test &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://localhost:5173/settings >/dev/null
+          node dashboard/operator/check.cjs
