@@ -48,12 +48,16 @@ def check(stage, workspace):
             change = resource["change"]
             assert change["actions"] == ["create"]
             managed[resource["address"]] = change["after"]
-    expected = 25 if stage == "dev" else 23
+    expected = 30 if stage == "dev" else 28
     assert len(managed) == expected
     opposite = "prod" if stage == "dev" else "dev"
     assert "aws-lab-audit-" + opposite not in json.dumps(managed)
     assert ("aws_iam_role.deploy" in managed) == (stage == "dev")
     assert managed["module.audit.aws_dynamodb_table.history"]["name"] == prefix + "-history"
+    alarm = managed["module.audit.aws_cloudwatch_metric_alarm.scan"]
+    assert alarm["dimensions"] == {"FunctionName": prefix}
+    assert alarm["metric_name"] == "Errors" and alarm["threshold"] == 1
+    assert managed["module.audit.aws_sqs_queue.alerts"]["name"] == prefix + "-alerts"
     for unit, suffix in (("scan", ""), ("api", "-api")):
         fn = managed["module.audit.aws_lambda_function." + unit]
         assert fn["function_name"] == prefix + suffix

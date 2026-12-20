@@ -4,7 +4,7 @@
 
 AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅샷이 남았는지 읽기 전용으로 확인하는 Python CLI입니다. Terraform 정리 후 콘솔과 CLI를 오가며 확인하던 작업을 JSON 보고서 두 장으로 재현합니다.
 
-[서버리스 확장 2주 계획과 설계 결정](docs/roadmap.md) · [Lambda 호출 규약과 로컬 검증](docs/serverless.md) · [점검 결과의 신뢰 기준](docs/adr/0001-scan-completeness.md) · [모의 장애와 복구](docs/recovery-drill.md)
+[서버리스 확장 2주 계획과 설계 결정](docs/roadmap.md) · [Lambda 호출 규약과 로컬 검증](docs/serverless.md) · [점검 결과의 신뢰 기준](docs/adr/0001-scan-completeness.md) · [모의 장애와 복구](docs/recovery-drill.md) · [이력 저장 장애 복구 실험](docs/history-recovery.md)
 
 [DynamoDB 설계와 Terraform 검증](docs/history.md) · [실행 방식별 월비용 추정](docs/cost.md) · [운영자 인증 설계](docs/adr/0003-browser-access.md) · [개발 API 배포와 권한 검증](docs/dev-deployment.md)
 
@@ -23,7 +23,7 @@ AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅
 | 점검 범위 | 계정 1개, 리전 1개, `Project` 태그 값 1개 |
 | 필요한 권한 | `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeNatGateways`, `ec2:DescribeSnapshots`, `ec2:DescribeImages` |
 | 출력 | JSON 보고서, 터미널 요약, 종료 코드 |
-| 검증 | 자동 테스트 47개, 실계정 검증 4회, GitHub Actions |
+| 검증 | 자동 테스트 50개, CLI 실계정 검증 4회, GitHub Actions |
 
 ## 판정 규칙
 
