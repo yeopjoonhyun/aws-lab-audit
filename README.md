@@ -2,19 +2,75 @@
 
 [![test](https://github.com/yeopjoonhyun/aws-lab-audit/actions/workflows/test.yml/badge.svg)](https://github.com/yeopjoonhyun/aws-lab-audit/actions/workflows/test.yml)
 
-AWS 실습이 끝난 뒤 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅샷이 남았는지 읽기 전용으로 확인하는 Python CLI입니다. Terraform 정리 후 콘솔과 CLI를 오가며 확인하던 작업을 JSON 보고서 두 장으로 재현합니다.
+**실습을 정리한 뒤 "남은 리소스가 없다"와 "확인하지 못했다"를 구분해 주는 읽기 전용 AWS 점검 도구입니다.**
 
-[서버리스 확장 2주 계획과 설계 결정](docs/roadmap.md) · [Lambda 호출 규약과 로컬 검증](docs/serverless.md) · [점검 결과의 신뢰 기준](docs/adr/0001-scan-completeness.md) · [모의 장애와 복구](docs/recovery-drill.md) · [이력 저장 장애 복구 실험](docs/history-recovery.md) · [Bedrock 요약의 오류와 비용](docs/bedrock.md)
+## 고객 문제
 
-[DynamoDB 설계와 Terraform 검증](docs/history.md) · [실측 기반 월비용](docs/cost.md) · [철거와 재배포 검증](docs/redeployment.md) · [운영자 인증 설계](docs/adr/0003-browser-access.md) · [개발 API 배포와 권한 검증](docs/dev-deployment.md)
+AWS 실습 운영자는 Terraform으로 정리한 뒤에도 EBS 볼륨, Elastic IP, NAT 게이트웨이, EBS 스냅샷처럼 요금이 나오는 리소스가 남았는지 확인해야 합니다. 조회 권한이 없어 0건으로 보이는 경우와 실제로 0건인 경우가 섞이면 정리가 끝났다고 잘못 판단합니다. 지금까지는 담당자가 CLI로 만든 JSON 두 개를 직접 찾아 비교했습니다.
 
-[가상 데이터 대시보드 실행 방법](dashboard/README.md) · [점검 이력 비교 화면](docs/demo.png) · [Amplify 배포 검증](dashboard/README.md#amplify-임시-배포-검증)
+목표는 운영자가 브라우저에서 같은 프로젝트의 두 실행을 골라 **무엇이 남았고 무엇을 확인하지 못했는지** 근거와 함께 3분 안에 설명하는 것입니다. 도구는 조회하고 판정할 뿐 리소스를 지우지 않습니다. [대안 세 가지와 선택 이유](docs/roadmap.md#첫-설계-결정--무엇을-클라우드로-옮길까)
 
-[운영자 화면 실계정 검증과 3분 시연](dashboard/operator/README.md) · [가상 사례 화면](docs/operator-demo.png)
+## 최종 구조
+
+```mermaid
+flowchart LR
+  operator["운영자 브라우저"] <-->|"로그인 · 인증 코드 + PKCE"| pool["Cognito"]
+  operator -->|"액세스 토큰"| gw["API Gateway HTTP API<br/>JWT 확인 · 초당 2건 제한"]
+  gw --> api["API Lambda<br/>입력 검사 · 이력 조회 · 비교"]
+  api -->|"실행 ID"| scan["점검 Lambda<br/>scan · 범위는 배포 설정에 고정"]
+  scan -->|"Describe 5종 · 조회만"| ec2["STS · EC2"]
+  scan -->|"PutItem"| db[("DynamoDB 이력<br/>30일 TTL")]
+  api -->|"GetItem · Query"| db
+  scan -.->|"오류 경보"| alarm["CloudWatch → EventBridge → SQS"]
+  demo["공개 데모<br/>가상 JSON · HTML 한 파일"] ~~~ operator
+```
+
+- 계정, 리전, Project 범위는 배포 설정에 고정합니다. 요청에서 범위를 바꾸려 하면 400으로 거부합니다.
+- 점검 Lambda는 EC2 Describe 다섯 가지와 자기 테이블 쓰기만 할 수 있습니다. 판정 코드는 아래 CLI와 같습니다.
+- 공개 데모는 API에 연결하지 않습니다. 실제 계정 번호가 없는 가상 보고서만 담습니다.
+- 시드니 개발 환경에서 배포·검증한 뒤 매번 철거했습니다. 운영 환경은 [오프라인 계획 검사](infra/check_plans.py)만 마쳤습니다.
+
+## 가상 데이터로 3분 시연
+
+![부분 조회 실패와 점검 대상이 함께 표시된 운영자 화면의 가상 사례](docs/operator-demo.png)
+
+AWS 계정 없이 재현할 수 있습니다. 첫 터미널에서 서버를 띄우고 두 번째 터미널에서 Chrome 자동 시연을 실행합니다.
+
+```sh
+uv run --locked python dashboard/build.py
+npm ci --prefix dashboard --ignore-scripts
+python3 dashboard/operator/serve.py --test          # 첫 터미널
+node dashboard/operator/check.cjs --rehearse --show # 두 번째 터미널
+```
+
+| 시간 | 보여 주는 장면 | 오해하기 쉬운 점 |
+| --- | --- | --- |
+| 0~60초 | 변화 없는 두 실행에서 점검 대상 4건 | 변화가 없어도 남은 리소스는 남아 있음 |
+| 60~120초 | 잔존 1건, Elastic IP 조회 불가, 범위에서 사라진 2건 | `AccessDenied`는 0건이 아님 |
+| 120~180초 | 점검 대상 0건, 사라진 4건, 유지 2건 | 태그 변경으로도 사라질 수 있어 삭제를 확정하지 않음 |
+
+[운영자 화면과 실계정 로그인 검증](dashboard/operator/README.md) · [서버 없이 여는 비교 화면](dashboard/README.md)
+
+## 성공 기준과 검증 기록
+
+| 성공 기준 | 결과 | 근거 |
+| --- | --- | --- |
+| 같은 입력에서 CLI와 서비스 판정 일치 | 모의 AWS 응답으로 범위, 버전, 유형별 판정이 일치함 | [로컬 검증](docs/serverless.md#로컬-검증) |
+| 조회 실패와 빈 결과 구분 | 부분 실패는 종료 코드 `2`. 조회하지 못한 유형을 0건으로 세지 않음 | [인수 조건](docs/acceptance.md) · [ADR 0001](docs/adr/0001-scan-completeness.md) |
+| 인증되지 않은 요청 차단 | 토큰 없는 네 경로 401, 권한 없는 점검 403, 범위 변경 400 | [개발 API 실계정 검증](docs/dev-deployment.md) |
+| Terraform 재배포와 철거 재현 | 리소스 30개 생성·철거를 2회 반복하고 이력 4건 대조 | [재배포 검증](docs/redeployment.md) |
+| 저장 장애 복구 | 목표 5분, 실측 8.54초. 확인된 이력 손실 0건 | [복구 실험](docs/history-recovery.md) |
+| 비용 | 월 3,000회 기준 약 $0.138 추정. 실제 청구액과는 대조하지 않음 | [실측 기반 월비용](docs/cost.md) |
+
+[Well-Architected 자체 점검](docs/well-architected.md)에서 운영 배포 전에 고칠 세 가지를 정했습니다. 운영자 MFA, 경보의 사람 전달, 이력 테이블의 특정 시점 복구입니다.
+
+설계 결정: [2주 계획](docs/roadmap.md) · [이력 조회 ADR 0002](docs/history.md) · [운영자 인증 ADR 0003](docs/adr/0003-browser-access.md) · [모의 장애](docs/recovery-drill.md) · [Bedrock 요약을 쓰지 않은 이유](docs/bedrock.md)
+
+## CLI 한눈에 보기
+
+같은 판정 코드를 로컬 CLI로도 실행할 수 있습니다. 서버리스 구성 없이 정리 전후 JSON 두 장으로 비교합니다.
 
 ![AWS Lab Audit 아키텍처. 로컬 CLI가 AWS STS로 계정을 확인하고 EC2 API로 리소스를 조회합니다. CLI가 응답을 판정해 정리 전후 JSON을 저장하고 compare가 두 보고서를 로컬에서 비교합니다.](docs/architecture.png)
-
-## 한눈에 보기
 
 | 항목 | 내용 |
 | --- | --- |
@@ -215,8 +271,12 @@ src/aws_lab_audit/
   cli.py          scan · compare 명령, 출력, 종료 코드
 tests/            모의 AWS 테스트
 examples/         AWS 계정 없이 비교해 볼 샘플 보고서
+dashboard/        가상 데이터 비교 화면과 operator/ 운영자 화면
+infra/            Terraform 개발·운영 환경과 공용 audit 모듈
+experiments/      월비용 계산기와 Bedrock 요약 비교 실험
 docs/
-  architecture.*  위 구조도 (python3 docs/architecture.py로 다시 생성)
+  architecture.*  CLI 구조도 (python3 docs/architecture.py로 다시 생성)
+  well-architected.md  여섯 관점 자체 점검과 개선 순위
   workflow.*      정리 전후 점검 순서 그림과 SVG 원본
   real-account-check.md
   evidence/       가린 실계정 증거
