@@ -13,16 +13,15 @@ AWS 실습 운영자는 Terraform으로 정리한 뒤에도 EBS 볼륨, Elastic 
 ## 최종 구조
 
 ```mermaid
-flowchart LR
-  operator["운영자 브라우저"] <-->|"로그인 · 인증 코드 + PKCE"| pool["Cognito"]
-  operator -->|"액세스 토큰"| gw["API Gateway HTTP API<br/>JWT 확인 · 초당 2건 제한"]
-  gw --> api["API Lambda<br/>입력 검사 · 이력 조회 · 비교"]
-  api -->|"실행 ID"| scan["점검 Lambda<br/>scan · 범위는 배포 설정에 고정"]
-  scan -->|"Describe 5종 · 조회만"| ec2["STS · EC2"]
-  scan -->|"PutItem"| db[("DynamoDB 이력<br/>30일 TTL")]
-  api -->|"GetItem · Query"| db
-  scan -.->|"오류 경보"| alarm["CloudWatch → EventBridge → SQS"]
-  demo["공개 데모<br/>가상 JSON · HTML 한 파일"] ~~~ operator
+flowchart TB
+  operator["운영자 브라우저"] <-->|"로그인 · PKCE"| pool["Cognito"]
+  operator -->|"액세스 토큰"| gw["API Gateway<br/>JWT 확인 · 초당 2건"]
+  gw --> api["API Lambda<br/>입력 검사 · 이력 비교"]
+  api -->|"실행 ID"| scan["점검 Lambda<br/>범위는 배포 설정에 고정"]
+  api -->|"GetItem · Query"| db[("DynamoDB 이력<br/>30일 TTL")]
+  scan -->|"PutItem"| db
+  scan -->|"Describe 5종"| ec2["STS · EC2<br/>조회만"]
+  scan -.->|"오류 경보"| alarm["CloudWatch<br/>EventBridge · SQS"]
 ```
 
 - 계정, 리전, Project 범위는 배포 설정에 고정합니다. 요청에서 범위를 바꾸려 하면 400으로 거부합니다.
