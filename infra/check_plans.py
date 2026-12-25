@@ -36,8 +36,8 @@ def check(stage, workspace):
 
     tf("init", "-input=false", "-lockfile=readonly", f"-plugin-dir={source}/.terraform/providers")
     tf("validate")
-    extra = "account_id=000000000000" if stage == "dev" else "origin=https://demo.example.org"
-    tf("plan", "-var=" + extra, "-input=false", "-refresh=false", "-var=project=demo", "-out=check.tfplan")
+    extra = ["account_id=000000000000"] if stage == "dev" else ["origin=https://demo.example.org", "alert_email=ops@example.org"]
+    tf("plan", *("-var=" + v for v in extra), "-input=false", "-refresh=false", "-var=project=demo", "-out=check.tfplan")
     plan = json.loads(tf("show", "-json", "check.tfplan"))
     state = json.loads((root / ".terraform/terraform.tfstate").read_text())
     assert state["backend"]["config"]["path"] == f"{stage}.tfstate"
@@ -48,7 +48,7 @@ def check(stage, workspace):
             change = resource["change"]
             assert change["actions"] == ["create"]
             managed[resource["address"]] = change["after"]
-    expected = 30 if stage == "dev" else 28
+    expected = 30 if stage == "dev" else 32
     assert len(managed) == expected
     opposite = "prod" if stage == "dev" else "dev"
     assert "aws-lab-audit-" + opposite not in json.dumps(managed)
@@ -61,6 +61,12 @@ def check(stage, workspace):
     assert alarm["dimensions"] == {"FunctionName": prefix}
     assert alarm["metric_name"] == "Errors" and alarm["threshold"] == 1
     assert managed["module.audit.aws_sqs_queue.alerts"]["name"] == prefix + "-alerts"
+    email = managed.get("module.audit.aws_sns_topic_subscription.email[0]")
+    if stage == "prod":
+        assert email["protocol"] == "email" and email["endpoint"] == "ops@example.org"
+        assert "module.audit.aws_cloudwatch_event_target.email[0]" in managed
+    else:
+        assert email is None and not any("aws_sns_" in address for address in managed)
     pool = managed["module.audit.aws_cognito_user_pool.audit"]
     assert pool["mfa_configuration"] == "ON"
     assert pool["software_token_mfa_configuration"] == [{"enabled": True}]

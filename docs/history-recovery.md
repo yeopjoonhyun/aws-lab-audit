@@ -9,7 +9,7 @@
 
 ## 운영 절차
 
-1. 개발 환경의 `aws-lab-audit-dev-alerts` 대기열에서 경보 이름과 발생 시각을 확인한다. Lambda의 1분간 Errors 합계가 1 이상일 때 CloudWatch가 ALARM으로 전환하면 EventBridge가 SQS로 전달한다. 메시지는 하루간 보관한다. 같은 경보 상태에서 추가로 발생한 오류는 로그에서 찾는다.
+1. 개발 환경의 `aws-lab-audit-dev-alerts` 대기열에서 경보 이름과 발생 시각을 확인한다. Lambda의 1분간 Errors 합계가 1 이상일 때 CloudWatch가 ALARM으로 전환하면 EventBridge가 SQS로 전달한다. 메시지는 하루간 보관한다. 운영 환경은 같은 경보를 배포 때 입력한 주소로도 이메일 발송하며, 첫 배포 후 받은 구독 확인 메일을 승인해야 한다. 같은 경보 상태에서 추가로 발생한 오류는 로그에서 찾는다.
 2. CloudWatch Logs의 `/aws/lambda/aws-lab-audit-dev`에서 아래 쿼리로 실패 시각과 실행 ID를 찾는다. 시간 범위를 경보 직전까지 넓힌다.
 
    ```text

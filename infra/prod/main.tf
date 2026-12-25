@@ -24,6 +24,16 @@ module "audit" {
   source      = "../modules/audit"
   environment = "prod"
   project     = var.project
+  alert_email = var.alert_email
+}
+
+variable "alert_email" {
+  type        = string
+  description = "Operator address that receives scan error alarms. Confirm the SNS subscription email after apply."
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    error_message = "Supply one email address for scan error alarms."
+  }
 }
 
 variable "project" {
