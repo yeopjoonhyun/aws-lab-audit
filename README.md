@@ -61,7 +61,7 @@ node dashboard/operator/check.cjs --rehearse --show # 두 번째 터미널
 | 저장 장애 복구 | 목표 5분, 실측 8.54초. 확인된 이력 손실 0건 | [복구 실험](docs/history-recovery.md) |
 | 비용 | 월 3,000회 기준 약 $0.138 추정. 실제 청구액과는 대조하지 않음 | [실측 기반 월비용](docs/cost.md) |
 
-[Well-Architected 자체 점검](docs/well-architected.md)에서 운영 배포 전에 고칠 세 가지를 정했습니다. 운영자 MFA, 경보의 사람 전달, 이력 테이블의 특정 시점 복구입니다.
+[Well-Architected 자체 점검](docs/well-architected.md)에서 운영 배포 전에 고칠 세 가지를 정했습니다. 운영자 MFA, 경보의 사람 전달, 이력 테이블의 특정 시점 복구입니다. 세 가지 모두 코드에 반영했고, MFA는 [개발 계정에서 로그인까지 확인](docs/dev-deployment.md#운영자-mfa-로그인-확인)했습니다.
 
 설계 결정: [2주 계획](docs/roadmap.md) · [이력 조회 ADR 0002](docs/history.md) · [운영자 인증 ADR 0003](docs/adr/0003-browser-access.md) · [모의 장애](docs/recovery-drill.md) · [Bedrock 요약을 쓰지 않은 이유](docs/bedrock.md)
 
@@ -144,7 +144,7 @@ uv run aws-lab-audit compare reports/before.json reports/after.json
   uses: actions/checkout@v7.0.1
   with:
     repository: yeopjoonhyun/aws-lab-audit
-    ref: v0.5.0
+    ref: v0.6.0
     path: _aws-lab-audit
     persist-credentials: false
 - name: Set up uv
