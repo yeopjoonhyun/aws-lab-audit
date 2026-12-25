@@ -8,6 +8,8 @@ variable "project" {
 locals {
   name = "aws-lab-audit-${var.environment}"
   tags = { Environment = var.environment, ManagedBy = "Terraform" }
+  # Dev is torn down daily, so only prod keeps restorable, undeletable history.
+  protected = var.environment == "prod"
 }
 
 resource "aws_dynamodb_table" "history" {
@@ -27,7 +29,11 @@ resource "aws_dynamodb_table" "history" {
     attribute_name = "expires_at"
     enabled        = true
   }
-  tags = local.tags
+  point_in_time_recovery {
+    enabled = local.protected
+  }
+  deletion_protection_enabled = local.protected
+  tags                        = local.tags
 }
 
 resource "aws_cloudwatch_log_group" "scan" {

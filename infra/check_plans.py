@@ -53,7 +53,10 @@ def check(stage, workspace):
     opposite = "prod" if stage == "dev" else "dev"
     assert "aws-lab-audit-" + opposite not in json.dumps(managed)
     assert ("aws_iam_role.deploy" in managed) == (stage == "dev")
-    assert managed["module.audit.aws_dynamodb_table.history"]["name"] == prefix + "-history"
+    table = managed["module.audit.aws_dynamodb_table.history"]
+    assert table["name"] == prefix + "-history"
+    assert table["deletion_protection_enabled"] == (stage == "prod")
+    assert table["point_in_time_recovery"][0]["enabled"] == (stage == "prod")
     alarm = managed["module.audit.aws_cloudwatch_metric_alarm.scan"]
     assert alarm["dimensions"] == {"FunctionName": prefix}
     assert alarm["metric_name"] == "Errors" and alarm["threshold"] == 1
