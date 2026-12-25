@@ -58,6 +58,9 @@ def check(stage, workspace):
     assert alarm["dimensions"] == {"FunctionName": prefix}
     assert alarm["metric_name"] == "Errors" and alarm["threshold"] == 1
     assert managed["module.audit.aws_sqs_queue.alerts"]["name"] == prefix + "-alerts"
+    pool = managed["module.audit.aws_cognito_user_pool.audit"]
+    assert pool["mfa_configuration"] == "ON"
+    assert pool["software_token_mfa_configuration"] == [{"enabled": True}]
     for unit, suffix in (("scan", ""), ("api", "-api")):
         fn = managed["module.audit.aws_lambda_function." + unit]
         assert fn["function_name"] == prefix + suffix
